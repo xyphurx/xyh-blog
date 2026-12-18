@@ -244,6 +244,7 @@ const siteLang = lang.replace("_", "-");
         BANNER_HEIGHT_EXTEND,
         PAGE_WIDTH,
         configHue,
+        isThemeColorFixed: siteConfig.themeColor.fixed ?? false,
         defaultMode: siteConfig.themeColor.defaultMode ?? "light",
         defaultWallpaperMode: backgroundWallpaper.mode,
         isWallpaperSwitchable:
@@ -293,8 +294,13 @@ const siteLang = lang.replace("_", "-");
         isDark ? darkTheme : lightTheme
       );
 
-      // Load the hue from local storage
-      const hue = localStorage.getItem("hue") || configHue;
+      // Load the hue from local storage (when theme color is fixed, always use configHue)
+      const hue = isThemeColorFixed
+        ? configHue
+        : localStorage.getItem("hue") || configHue;
+      if (isThemeColorFixed) {
+        localStorage.removeItem("hue");
+      }
       document.documentElement.style.setProperty("--hue", hue);
 
       // 设置卡片透明度（全屏透明模式下使用），优先使用用户自定义值

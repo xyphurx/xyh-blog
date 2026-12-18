@@ -11,13 +11,13 @@ export const WALLPAPER_BANNER = "banner",
 	WALLPAPER_OVERLAY = "overlay",
 	WALLPAPER_NONE = "none";
 
-// Banner height unit: vh
-export const BANNER_HEIGHT = 35;
-export const BANNER_HEIGHT_EXTEND = 30;
+// Banner height unit: vh（轻简约细窄头图）
+export const BANNER_HEIGHT = 24;
+export const BANNER_HEIGHT_EXTEND = 8;
 export const BANNER_HEIGHT_HOME = BANNER_HEIGHT + BANNER_HEIGHT_EXTEND;
 
 // The height the main panel overlaps the banner, unit: rem
-export const MAIN_PANEL_OVERLAPS_BANNER_HEIGHT = 3.5;
+export const MAIN_PANEL_OVERLAPS_BANNER_HEIGHT = 2.5;
 
 // Page width: rem
 export const PAGE_WIDTH = 100;

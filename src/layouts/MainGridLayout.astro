@@ -312,13 +312,16 @@ const bannerCarouselInterval = Math.max(
 				? ``
 				: `top: -${BANNER_HEIGHT_EXTEND}vh`
 }>
-    <!-- 背景图片显示 -->
+    <!-- 背景图片显示（无图片时使用轻简约暖蓝渐变） -->
     <div class="relative h-full w-full" id="banner-images-container"
          data-mobile-count={backgroundImages.mobile.length}
          data-desktop-count={backgroundImages.desktop.length}
          data-carousel-enabled={bannerCarouselEnabledDefault}
          data-carousel-switchable={bannerCarouselSwitchable}
          data-carousel-interval={bannerCarouselInterval}>
+        {backgroundImages.mobile.length === 0 && backgroundImages.desktop.length === 0 && (
+            <div class="minimal-banner-gradient absolute inset-0" aria-hidden="true"></div>
+        )}
         <!-- Mobile: 默认渲染第一张，其余放入 template 避免浏览器预加载 -->
         {backgroundImages.mobile.length > 0 && (
             <div class="banner-image-slot-mobile absolute inset-0 block lg:hidden">

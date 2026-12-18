@@ -3,10 +3,8 @@ import type { BackgroundWallpaperConfig } from "@/types/config";
 export const backgroundWallpaper: BackgroundWallpaperConfig = {
 	// 壁纸模式："banner" 横幅壁纸，"fullscreen" 全屏壁纸，"overlay" 全屏透明，"none" 纯色背景无壁纸
 	mode: "banner",
-	// 是否允许用户通过导航栏切换壁纸模式
-	// 且同时维护多种壁纸模式过于复杂（已经屎山代码），在切换时有时候可能会出现一些奇怪的过渡效果或者bug
-	// 推荐只选择自己喜欢的模式并关闭切换功能
-	switchable: true,
+	// 精简模式：关闭壁纸切换按钮
+	switchable: false,
 	/**
 	 * 背景图片配置
 	 * 图片路径支持三种格式：
@@ -38,46 +36,33 @@ export const backgroundWallpaper: BackgroundWallpaperConfig = {
 	 * ],
 	 */
 	src: {
-		// 桌面背景图片（支持单张或多张随机）
-		desktop: "assets/images/DesktopWallpaper/hatsune-miku.avif",
-		// 移动背景图片（支持单张或多张随机）
-		mobile: "assets/images/MobileWallpaper/wallhaven-x8p5lo.jpg",
+		// 留空以启用轻简约暖蓝纯色渐变头图
+		desktop: "",
+		mobile: "",
 	},
 	// 横幅壁纸和全屏壁纸共享配置
 	common: {
 		// 横幅文字遮罩暗度，0-1之间，值越大越暗
-		dimOpacity: 0.2,
+		dimOpacity: 0,
 		// 主页横幅文字
 		homeText: {
 			// 是否启用主页横幅文字
 			enable: true,
 			// 是否允许用户通过控制面板切换横幅标题显示
-			switchable: true,
+			switchable: false,
 			// 主页横幅主标题
-			title: "Lovely firefly!",
+			title: "Firefly",
 			// 主页横幅主标题字体大小
-			titleSize: "3.8rem",
+			titleSize: "2.4rem",
 			// 主页横幅副标题
-			subtitle: [
-				"In Reddened Chrysalis, I Once Rest",
-				"From Shattered Sky, I Free Fall",
-				"Amidst Silenced Stars, I Deep Sleep",
-				"Upon Lighted Fyrefly, I Soon Gaze",
-				"From Undreamt Night, I Thence Shine",
-				"In Finalized Morrow, I Full Bloom",
-			],
+			subtitle: "记录思考，沉淀技术与生活",
 			// 主页横幅副标题字体大小
-			subtitleSize: "1.5rem",
+			subtitleSize: "1.05rem",
 			typewriter: {
-				// 是否启用打字机效果
-				// 打字机开启 → 循环显示所有副标题
-				// 打字机关闭 → 每次刷新随机显示一条副标题
-				enable: true,
-				// 打字速度（毫秒）
+				// 关闭打字机效果，保持静态简约
+				enable: false,
 				speed: 100,
-				// 删除速度（毫秒）
 				deleteSpeed: 50,
-				// 完全显示后的暂停时间（毫秒）
 				pauseTime: 2000,
 			},
 		},
@@ -88,31 +73,24 @@ export const backgroundWallpaper: BackgroundWallpaperConfig = {
 			// 是否开启毛玻璃模糊效果，开启可能会影响页面性能，如果不开启则是半透明，请根据自己的喜好开启
 			enableBlur: true,
 			// 毛玻璃模糊度
-			blur: 5,
+			blur: 8,
 		},
-		// 水波纹动画效果配置，开启会影响页面性能，请根据自己的喜好开启
+		// 关闭水波纹动画效果，保持轻简约
 		waves: {
 			enable: {
-				// 桌面端是否启用水波纹动画效果
-				desktop: true,
-				// 移动端是否启用水波纹动画效果
-				mobile: true,
+				desktop: false,
+				mobile: false,
 			},
-			// 是否允许用户通过控制面板切换水波纹动画
-			switchable: true,
+			switchable: false,
 		},
-		// 渐变过渡效果配置，当水波纹关闭时自动启用，提供壁纸底部到背景色的平滑过渡
+		// 渐变过渡效果配置，提供头图底部到页面背景色的柔和衔接
 		gradient: {
 			enable: {
-				// 桌面端是否启用渐变过渡
 				desktop: true,
-				// 移动端是否启用渐变过渡
 				mobile: true,
 			},
-			// 渐变高度
-			height: "15vh",
-			// 是否允许用户通过控制面板切换渐变过渡
-			switchable: true,
+			height: "6vh",
+			switchable: false,
 		},
 	},
 	// Banner模式特有配置
