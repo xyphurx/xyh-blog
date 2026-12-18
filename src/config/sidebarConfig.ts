@@ -32,14 +32,11 @@ export const sidebarLayoutConfig: SidebarLayoutConfig = {
 	// responsive 响应式配置（部分组件可用，可用来设定部分组件需要的参数）
 	leftComponents: [
 		{
-			// 组件类型：用户资料组件
+			// 组件类型：用户资料组件（文章页隐藏，提供沉浸式阅读体验）
 			type: "profile",
-			// 是否启用该组件
 			enable: true,
-			// 组件位置
 			position: "top",
-			// 是否在文章详情页显示
-			showOnPostPage: true,
+			showOnPostPage: false,
 		},
 		{
 			// 组件类型：公告组件（轻简约模式关闭）
@@ -62,32 +59,22 @@ export const sidebarLayoutConfig: SidebarLayoutConfig = {
 			showOnPostPage: true,
 		},
 		{
-			// 组件类型：分类组件
+			// 组件类型：分类组件（文章页隐藏，保持专注阅读）
 			type: "categories",
-			// 是否启用该组件
 			enable: true,
-			// 组件位置
 			position: "sticky",
-			// 是否在文章详情页显示
-			showOnPostPage: true,
-			// 响应式配置
+			showOnPostPage: false,
 			responsive: {
-				// 折叠阈值：当分类数量超过>5个时自动折叠
 				collapseThreshold: 5,
 			},
 		},
 		{
-			// 组件类型：标签组件
+			// 组件类型：标签组件（文章页隐藏，保持专注阅读）
 			type: "tags",
-			// 是否启用该组件
 			enable: true,
-			// 组件位置
 			position: "sticky",
-			// 是否在文章详情页显示
-			showOnPostPage: true,
-			// 响应式配置
+			showOnPostPage: false,
 			responsive: {
-				// 折叠阈值：当标签数量超过>10个时自动折叠
 				collapseThreshold: 10,
 			},
 		},
