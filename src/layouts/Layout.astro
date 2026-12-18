@@ -580,8 +580,9 @@ const siteLang = lang.replace("_", "-");
     <div id="m3e-texture-canvas" aria-hidden="true"></div>
     <script is:inline>
       (function () {
-        var saved = localStorage.getItem("bgTexture") || "puzzle";
-        document.documentElement.setAttribute("data-bg-texture", saved);
+        var saved;
+        try { saved = localStorage.getItem("bgTexture"); } catch {}
+        document.documentElement.setAttribute("data-bg-texture", ["dots","none"].includes(saved) ? saved : "puzzle");
       })();
     </script>
     <div id="progress-bar"></div>
@@ -591,6 +592,9 @@ const siteLang = lang.replace("_", "-");
     <ConfigCarrier />
     <MusicManager />
     <slot />
+    <script>
+      import "@/components/mmz/home";
+    </script>
 
 
 
@@ -793,7 +797,6 @@ function disableAnimation() {
 }
 */
 
-  const bannerEnabled = !!document.getElementById("wallpaper-wrapper");
   const stickyNavbar = siteConfig.navbar.stickyNavbar ?? false;
 
   function setClickOutsideToClose(panel: string, ignores: string[]) {
@@ -967,7 +970,7 @@ function disableAnimation() {
       const navbar = document.getElementById("navbar-wrapper");
       if (navbar && stickyNavbar) {
         navbar.classList.remove("navbar-hidden");
-      } else if (bannerEnabled && navbar) {
+      } else if (document.getElementById("wallpaper-wrapper") && navbar) {
         const threshold = window.innerHeight * (BANNER_HEIGHT_HOME / 100) - 88;
         if (document.documentElement.scrollTop >= threshold) {
           navbar.classList.add("navbar-hidden");
@@ -1053,7 +1056,7 @@ function disableAnimation() {
       }
 
     });
-    window.swup.hooks.on("visit:start", (visit: { to: { url: string } }) => {
+    window.swup.hooks.on("visit:start", (visit: { to: { url: string }, containers: string[] }) => {
       // Start progress bar
       const progressBar = document.getElementById("progress-bar");
       if (progressBar) {
@@ -1065,7 +1068,11 @@ function disableAnimation() {
 
       // change banner height immediately when a link is clicked
       const bodyElement = document.querySelector("body");
-      const isHomePage = pathsEqual(visit.to.url, url("/"));
+      const isHomePage = pathsEqual(new URL(visit.to.url, location.href).pathname, url("/"));
+      // 首页没有网格、常驻侧栏和通用页脚。仅跨布局切换时一并更新这些节点。
+      if (isHomePage || document.querySelector("mmz-home")) {
+        visit.containers = ["#page-shell", "#floating-toc-wrapper"];
+      }
 
       // 禁用 #main-grid 的过渡动画，防止 lg:is-home 切换时 transform 产生 700ms 动画
       const mainGrid = document.getElementById("main-grid");
@@ -1377,7 +1384,6 @@ function disableAnimation() {
     setTimeout(scheduleContentOverflowEnhancements, 200);
   });
   let backToTopBtn = document.getElementById("back-to-top-btn");
-  let toc = document.getElementById("toc-wrapper");
   let navbar = document.getElementById("navbar-wrapper");
   const sidebarStickyState: Record<
     "left" | "right",
@@ -1389,10 +1395,12 @@ function disableAnimation() {
 
   // 优化的滚动处理函数
   function scrollFunction() {
-    if (document.documentElement.classList.contains("is-page-transitioning")) {
+    if (document.querySelector("mmz-home") || document.documentElement.classList.contains("is-page-transitioning")) {
       return;
     }
 
+    const bannerEnabled = !!document.getElementById("wallpaper-wrapper");
+    const toc = document.getElementById("toc-wrapper");
     const scrollTop = document.documentElement.scrollTop;
     const bannerHeight = window.innerHeight * (BANNER_HEIGHT / 100);
     const navbarElement = document.getElementById("navbar");
@@ -1462,6 +1470,8 @@ function disableAnimation() {
   window.addEventListener(
     "scroll",
     () => {
+      // 首页由 mmz-home 统一调度滚动帧。
+      if (document.querySelector("mmz-home")) return;
       if (scrollTimeout) {
         cancelAnimationFrame(scrollTimeout);
       }

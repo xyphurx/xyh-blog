@@ -1,7 +1,5 @@
 ---
-import { Picture } from "astro:assets";
-import * as path from "node:path";
-import type { ImageMetadata } from "astro";
+import { getSortedPostsList } from "@/utils/content-utils";
 import { Icon } from "astro-icon/components";
 import DisplaySettings from "@/components/controls/DisplaySettingsIntegrated.svelte";
 import LightDarkSwitch from "@/components/controls/LightDarkSwitch.svelte";
@@ -14,7 +12,6 @@ import { LinkPresets } from "@/constants/link-presets";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import { LinkPreset, type NavBarLink } from "@/types/config";
-import { getFallbackFormat, getImageFormats } from "@/utils/image-utils";
 import { isHomePage } from "@/utils/layout-utils";
 import { url } from "@/utils/url-utils";
 import DropdownMenu from "./DropdownMenu.astro";
@@ -67,33 +64,25 @@ let links: NavBarLink[] = navBarConfig.links.map(
 	},
 );
 
-// 处理导航栏 Logo 图片
-const logoValue = siteConfig.navbar.logo?.value || "";
-const isLocalSrcLogo =
-	siteConfig.navbar.logo?.type === "image" &&
-	logoValue &&
-	!logoValue.startsWith("/") &&
-	!logoValue.startsWith("http");
-let logoImg: ImageMetadata | null = null;
-
-if (isLocalSrcLogo) {
-	const files = import.meta.glob<ImageMetadata>(
-		"../../**/*.{png,jpg,jpeg,webp,avif,gif,svg}",
-		{ import: "default" },
-	);
-	const normalizedPath = path
-		.normalize(path.join("../../", logoValue))
-		.replace(/\\/g, "/");
-	const file = files[normalizedPath];
-	if (file) {
-		logoImg = await file();
-	}
+// 按站点时区分组，每列四格分别代表当月 1–7、8–14、15–21 和 22 日至月底。
+const dateParts = new Intl.DateTimeFormat("en-CA", {
+	timeZone: siteConfig.timezone, year: "numeric", month: "2-digit", day: "2-digit",
+});
+const [year, month] = dateParts.format(new Date()).split("-").map(Number);
+const firstYear = month === 12 ? year : year - 1;
+const calendar = Array.from({ length: 12 }, (_, i) => ({
+	year: i ? firstYear + 1 : firstYear, month: i || 12, counts: [0, 0, 0, 0],
+}));
+for (const { data } of await getSortedPostsList()) {
+	const [y, m, d] = dateParts.format(data.published).split("-").map(Number);
+	const column = calendar[m % 12];
+	if (column.year === y) column.counts[Math.min(3, Math.floor((d - 1) / 7))]++;
 }
 ---
 <div id="navbar" class="z-50" style={`--navbar-glass-blur: ${navbarBlur}px;`} data-transparent-mode={navbarTransparentMode} data-enable-blur={String(navbarEnableBlur)} data-is-home={isHomePageCheck} data-full-width={navbarWidthFull}>
     <div class:list={[
         className,
-        "overflow-visible! h-18 px-4"
+        "mmz-nav overflow-visible!"
     ]}>
         <div class="mx-auto h-full w-full max-w-(--page-width) grid grid-cols-[auto_minmax(0,1fr)_auto] items-center">
             <div class="brand-popover-wrap">
@@ -107,15 +96,15 @@ if (isLocalSrcLogo) {
                     </div>
                 </a>
                 <!-- 悬停左上角品牌弹出的个人名片（含 12 个月活跃热力图） -->
-                <div class="brand-popover-card mmz-card overflow-hidden shadow-xl">
+                <div class="brand-popover-card"><div class="mmz-card">
                     <div class="h-20 w-full relative overflow-hidden">
                         <img src={mmzConfig.brand.heroImage} alt="cover" class="w-full h-full object-cover" loading="lazy" />
                         <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
                     </div>
-                    <div class="px-4 pb-4 -mt-7 relative">
+                    <div class="px-4 pb-4 -mt-5 relative">
                         <div class="flex items-end gap-3 mb-2">
                             <img src={mmzConfig.brand.avatar} alt={mmzConfig.brand.name} class="w-14 h-14 rounded-full object-cover border-2 border-(--card-bg) shadow-md bg-(--card-bg)" loading="lazy" />
-                            <div class="pb-0.5">
+                            <div class="pt-6">
                                 <div class="font-bold text-sm text-90 leading-tight">{mmzConfig.brand.name}</div>
                                 <div class="text-[11px] text-50 mt-0.5">{mmzConfig.brand.roleTag}</div>
                             </div>
@@ -124,15 +113,15 @@ if (isLocalSrcLogo) {
                         <!-- 12 个月轻量活跃热力图 -->
                         <div class="p-2.5 rounded-lg bg-(--btn-regular-bg)/60 mb-3">
                             <div class="flex items-center justify-between text-[10px] text-50 font-mono mb-1.5">
-                                <span>ACTIVITY</span>
-                                <span>12 MONTHS</span>
+                                <span>发文记录</span>
+                                <span id="mmz-activity">{firstYear}.12 – {firstYear + 1}.11</span>
                             </div>
-                            <div class="grid grid-cols-12 gap-1">
-                                {[2,1,3,2,4,2,1,3,2,3,2,4].map((lv) => (
-                                    <span
-                                        class="h-2.5 rounded-[2px]"
-                                        style={`background: var(--primary); opacity: ${lv * 0.22};`}
-                                    ></span>
+                            <div class="mmz-calendar">
+                                {calendar.map(({ year, month, counts }) => (
+                                    <span class="mmz-month" tabindex="0" aria-label={`${year} 年 ${month} 月 · ${counts.reduce((a,b) => a+b)} 篇文章`}>
+                                        {month}月
+                                        {counts.map(n => <i style={`--heat:${[10, 46, 68, 85, 100][Math.min(n, 4)]}%`}></i>)}
+                                    </span>
                                 ))}
                             </div>
                         </div>
@@ -141,10 +130,10 @@ if (isLocalSrcLogo) {
                             <a href={url("/rss.xml")} class="text-50 hover:text-(--primary) font-mono">RSS</a>
                         </div>
                     </div>
-                </div>
+                </div></div>
             </div>
             <div class:list={[
-                isHomePageCheck ? "hidden" : "hidden lg:flex items-center space-x-1 col-start-2",
+                "mmz-menu hidden lg:flex items-center space-x-1 col-start-2",
                 isNavbarMenuCentered
                     ? "justify-center"
                     : "justify-start pl-2"
@@ -153,7 +142,7 @@ if (isLocalSrcLogo) {
                     return <DropdownMenu link={l} />;
                 })}
             </div>
-            <div class="flex col-start-3 justify-self-end items-center">
+            <div class="mmz-tools flex col-start-3 justify-self-end items-center">
                 <!--<SearchPanel client:load>-->
                 <Search
                     client:load
@@ -164,7 +153,10 @@ if (isLocalSrcLogo) {
                     class="btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90"
                     id="texture-switch-btn"
                 >
-                    <Icon name="material-symbols:texture-rounded" is:inline class="text-[1.25rem]" />
+                    <Icon name="material-symbols:extension-outline-rounded" data-pattern="puzzle" is:inline class="text-xl" />
+                    <Icon name="material-symbols:apps" data-pattern="dots" is:inline class="text-xl" />
+                    <Icon name="material-symbols:crop-square-outline" data-pattern="none" is:inline class="text-xl" />
+                    <span class="mmz-toast" role="status"></span>
                 </button>
                 {musicPlayerConfig.showInNavbar && (
                     <button aria-label={i18n(I18nKey.music)} class="btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90" id="music-player-switch">
@@ -195,17 +187,46 @@ if (isLocalSrcLogo) {
 
 <script>
 function loadButtonScript() {
-    let textureBtn = document.getElementById("texture-switch-btn");
-    if (textureBtn) {
-        textureBtn.onclick = function () {
-            var order = ["puzzle", "dots", "none"];
-            var current = document.documentElement.getAttribute("data-bg-texture") || "puzzle";
-            var next = order[(order.indexOf(current) + 1) % order.length];
-            document.documentElement.setAttribute("data-bg-texture", next);
-            localStorage.setItem("bgTexture", next);
-        };
+    const brand = document.querySelector<HTMLElement>(".brand-popover-wrap")!;
+    const activity = brand.querySelector<HTMLElement>("#mmz-activity")!;
+    const range = activity.textContent;
+    for (const month of brand.querySelectorAll<HTMLElement>(".mmz-month")) {
+        const show = () => { activity.textContent = month.getAttribute("aria-label"); };
+        const reset = () => { activity.textContent = range; };
+        month.onpointerenter = month.onfocus = show;
+        month.onpointerleave = month.onblur = reset;
     }
+    const dismiss = () => {
+        brand.setAttribute("data-dismissed", "");
+        if (document.activeElement instanceof HTMLElement && brand.contains(document.activeElement)) {
+            brand.querySelector("a")?.focus({ preventScroll: true });
+        }
+    };
+    brand.onpointerenter = () => brand.removeAttribute("data-dismissed");
+    brand.addEventListener("focusin", e => {
+        if (!brand.contains(e.relatedTarget as Node)) brand.removeAttribute("data-dismissed");
+    });
+    document.addEventListener("keydown", e => {
+        if (e.key === "Escape") dismiss();
+    });
+    document.addEventListener("swup:visit:start", dismiss);
 
+    const textureBtn = document.getElementById("texture-switch-btn")!;
+    const toast = textureBtn.querySelector<HTMLElement>(".mmz-toast")!;
+    const patterns = ["puzzle", "dots", "none"];
+    const labels = ["拼图", "点阵", "无纹理"];
+    let feedback: Animation | undefined;
+    textureBtn.onclick = () => {
+        const root = document.documentElement;
+        const i = (patterns.indexOf(root.dataset.bgTexture || "puzzle") + 1) % patterns.length;
+        root.dataset.bgTexture = patterns[i];
+        toast.textContent = labels[i];
+        textureBtn.title = "当前底纹 · " + labels[i];
+        feedback?.cancel();
+        feedback = toast.animate([{ opacity: 0 }, { opacity: 1, offset: .1 },
+            { opacity: 1, offset: .77 }, { opacity: 0 }], 1350);
+        try { localStorage.setItem("bgTexture", patterns[i]); } catch { /* 仅本次生效 */ }
+    };
     let settingBtn = document.getElementById("display-settings-switch");
     if (settingBtn) {
         settingBtn.onclick = function () {

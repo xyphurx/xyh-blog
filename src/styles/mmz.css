@@ -1,265 +1,160 @@
-/* ============================================
- * 玉米蛋蛋の日常 — 暖蓝拼图/点阵底纹 + Mmz 叙事与组件样式
- * ============================================ */
+@import "./mmz-story.css";
+@import "./mmz-content.css";
 
-/* 全局背景底纹层（默认拼图底纹，支持 data-bg-texture="puzzle" | "dots" | "none"） */
+:root {
+	--mmz-edge: color-mix(in srgb, var(--primary) 21%, transparent);
+	--mmz-muted: oklch(46% .04 var(--hue));
+	--mmz-paper: color-mix(in srgb, var(--card-bg) 68%, transparent);
+	--mmz-shadow: 0 2px 5px #19375805, 0 12px 42px -18px #19375822;
+	--mmz-ease: cubic-bezier(.22, 1, .36, 1);
+}
+:root.dark {
+	--mmz-muted: oklch(78% .03 var(--hue));
+	--mmz-shadow: 0 12px 36px -16px #0006;
+}
+
 #m3e-texture-canvas {
 	position: fixed;
 	inset: 0;
-	z-index: 0;
 	pointer-events: none;
-	opacity: 0.13;
-	transition: opacity 250ms ease;
-	background-color: var(--primary);
-	-webkit-mask-repeat: repeat;
-	mask-repeat: repeat;
+	opacity: .105;
+	background: var(--primary);
+	transition: opacity .25s;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='62' height='62'%3E%3Cpath d='M0 14H26C31 14 23 4 31 4S31 14 36 14H62M14 0V40C14 45 24 37 24 45S14 45 14 50V62' fill='none' stroke='black' stroke-width='1.25'/%3E%3C/svg%3E") repeat;
 }
-
-:root.dark #m3e-texture-canvas {
-	opacity: 0.11;
-}
-
-/* 拼图底纹（默认） */
-html:not([data-bg-texture]) #m3e-texture-canvas,
-html[data-bg-texture="puzzle"] #m3e-texture-canvas {
-	-webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M0 32h14c0-4.4 3.6-8 8-8s8 3.6 8 8h34M32 0v14c4.4 0 8 3.6 8 8s-3.6 8-8 8v34' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
-	mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M0 32h14c0-4.4 3.6-8 8-8s8 3.6 8 8h34M32 0v14c4.4 0 8 3.6 8 8s-3.6 8-8 8v34' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
-	-webkit-mask-size: 64px 64px;
-	mask-size: 64px 64px;
-}
-
-/* 极客点阵底纹 */
 html[data-bg-texture="dots"] #m3e-texture-canvas {
-	-webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='4' cy='4' r='1.6' fill='%23000'/%3E%3C/svg%3E");
-	mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='4' cy='4' r='1.6' fill='%23000'/%3E%3C/svg%3E");
-	-webkit-mask-size: 24px 24px;
-	mask-size: 24px 24px;
+	mask: radial-gradient(circle, black 1.35px, transparent 1.6px) 0 0 / 21px 21px;
+	opacity: .2;
+}
+html[data-bg-texture="none"] #m3e-texture-canvas { opacity: 0; }
+
+.mmz-card, #main-grid .card-base {
+	background-color: var(--mmz-paper);
+	border: 1px solid var(--mmz-edge);
+	border-radius: 1.2rem;
+	box-shadow: var(--mmz-shadow);
+}
+.mmz-card { transition: border-color .25s, box-shadow .25s, transform .4s var(--mmz-ease); }
+.mmz-card .text-50, .mmz-content .text-50, .mmz-post-stats { color: var(--mmz-muted); }
+#main-grid .mmz-card > div:first-child > .bg-\(--primary\) {
+	background: var(--btn-regular-bg);
+	color: var(--btn-content);
+}
+#main-grid #post-container {
+	min-width: 0;
+	background-color: color-mix(in srgb, var(--card-bg) 84%, transparent);
+}
+#post-container .markdown-content { line-height: 1.95; overflow-wrap: anywhere; }
+#post-container .markdown-content :is(h2,h3) { scroll-margin-top: 6rem; }
+#post-container .mmz-post-stats > div > div:first-child {
+	background: var(--btn-regular-bg);
+	color: var(--btn-content);
+}
+@media (max-width: 640px) {
+	#content-wrapper .card-base.px-9 { padding-inline: 1.25rem; }
 }
 
-/* 无纹理 */
-html[data-bg-texture="none"] #m3e-texture-canvas {
-	opacity: 0 !important;
-}
-
-/* 半透明细描边卡片（让暖蓝拼图/点阵底纹隐约透出） */
-.mmz-card {
-	background: color-mix(in srgb, var(--card-bg) 78%, transparent);
-	backdrop-filter: blur(8px);
-	-webkit-backdrop-filter: blur(8px);
-	border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--line-divider));
-	border-radius: 1rem;
-	transition: border-color 200ms ease, transform 200ms ease, box-shadow 200ms ease;
-}
-
-.mmz-card:hover {
-	border-color: color-mix(in srgb, var(--primary) 42%, var(--line-divider));
-}
-
-:root.dark .mmz-card {
-	background: color-mix(in srgb, var(--card-bg) 76%, transparent);
-}
-
-/* 首页竖排文字 */
-.mmz-vertical-text {
-	writing-mode: vertical-rl;
-	text-orientation: mixed;
-	letter-spacing: 0.22em;
-}
-
-/* 横向滚动晾衣绳叙事舞台 */
-.mmz-clothesline-stage {
+/* The same navbar stays mounted for all Swup visits. */
+#top-row #navbar-wrapper #navbar > .mmz-nav {
 	position: relative;
-	height: 280vh;
+	margin: .7rem auto 0;
+	width: calc(100% - 1.5rem);
+	max-width: 78rem;
+	height: 3.65rem;
+	padding-inline: .7rem;
+	border-radius: 999px !important;
+	border: 1px solid var(--mmz-edge) !important;
+	background: color-mix(in srgb, var(--card-bg) 81%, transparent) !important;
+	backdrop-filter: blur(20px) saturate(140%) !important;
+	box-shadow: 0 5px 24px #10284912, inset 0 1px #ffffff24 !important;
+	transition: background .35s, border-color .35s, box-shadow .35s, backdrop-filter .35s;
 }
-
-.mmz-clothesline-sticky {
-	position: sticky;
-	top: 0;
-	height: 100vh;
-	overflow: hidden;
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
+#navbar .mmz-nav .btn-plain, #navbar #search-bar { border-radius: 999px; }
+#navbar .brand-popover-wrap > a { height: 2.8rem; padding-inline: .8rem; }
+#navbar #search-bar { height: 2.35rem; }
+body:has(mmz-home) .mmz-menu { display: none; }
+body:has(.mmz-story[data-cover]) #top-row #navbar-wrapper #navbar > .mmz-nav {
+	background: transparent !important;
+	box-shadow: none !important;
+	border-color: transparent !important;
+	backdrop-filter: none !important;
 }
-
-.mmz-clothesline-track {
-	display: flex;
-	align-items: center;
-	gap: 4.5rem;
-	padding: 0 12vw;
-	will-change: transform;
-	position: relative;
+body:has(.mmz-story[data-cover]) #navbar {
+	& .brand-popover-wrap > a > div, & .mmz-tools .btn-plain, & #search-bar :is(input,svg) {
+		color: white;
+		filter: drop-shadow(0 1px 4px #122a4c66);
+	}
+	& .brand-popover-wrap > a > div > span { background: white; }
+	& #search-bar { background: #15274540; border: 1px solid #ffffff36; }
+	& #search-bar input::placeholder { color: #ffffffe0; }
+	& .btn-plain:hover { background: #ffffff24; }
 }
-
-/* 斜拉晾衣绳 */
-.mmz-rope {
+#texture-switch-btn { position: relative; }
+#texture-switch-btn [data-pattern] { display: none; }
+html[data-bg-texture="puzzle"] [data-pattern="puzzle"],
+html[data-bg-texture="dots"] [data-pattern="dots"],
+html[data-bg-texture="none"] [data-pattern="none"] { display: block !important; }
+.mmz-toast {
 	position: absolute;
-	left: -10vw;
-	right: -10vw;
-	top: 14px;
-	height: 2px;
-	background: linear-gradient(
-		90deg,
-		transparent 0%,
-		color-mix(in srgb, var(--primary) 45%, #8c7a6b) 15%,
-		color-mix(in srgb, var(--primary) 55%, #8c7a6b) 85%,
-		transparent 100%
-	);
-	transform: rotate(-1.2deg);
+	top: calc(100% + 1rem);
+	left: 50%;
+	translate: -50%;
+	background: var(--card-bg);
+	color: var(--btn-content);
+	box-shadow: var(--mmz-shadow);
+	border: 1px solid var(--mmz-edge);
+	border-radius: 2rem;
+	font-size: .8rem;
+	padding: .45rem 1rem;
+	white-space: nowrap;
+	opacity: 0;
 	pointer-events: none;
 }
-
-/* 拍立得挂绳卡片 */
-.mmz-polaroid {
-	position: relative;
-	flex: 0 0 auto;
-	width: clamp(260px, 28vw, 350px);
-	background: var(--card-bg);
-	border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--line-divider));
-	border-radius: 0.85rem;
-	padding: 0.85rem 0.85rem 1.25rem;
-	box-shadow: 0 14px 36px rgba(24, 42, 68, 0.11);
-	transition: transform 280ms ease, box-shadow 280ms ease;
-}
-
-.mmz-polaroid:hover {
-	box-shadow: 0 20px 44px rgba(24, 42, 68, 0.18);
-}
-
-/* 木夹子 */
-.mmz-pin {
-	position: absolute;
-	top: -18px;
-	left: 50%;
-	transform: translateX(-50%);
-	width: 14px;
-	height: 30px;
-	border-radius: 4px;
-	background: linear-gradient(180deg, #e0b984 0%, #c6965c 100%);
-	box-shadow: 0 3px 6px rgba(0, 0, 0, 0.18);
-	z-index: 2;
-}
-
-.mmz-pin::after {
-	content: "";
-	position: absolute;
-	left: 2px;
-	right: 2px;
-	top: 12px;
-	height: 2px;
-	background: rgba(90, 62, 34, 0.45);
-}
-
-/* 底部扇形相册 */
-.mmz-fan-deck {
-	position: relative;
-	height: 290px;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	perspective: 1000px;
-}
-
-.mmz-fan-card {
-	position: absolute;
-	width: 210px;
-	height: 150px;
-	border-radius: 0.85rem;
-	overflow: hidden;
-	border: 3px solid var(--card-bg);
-	box-shadow: 0 10px 26px rgba(20, 38, 66, 0.18);
-	cursor: pointer;
-	transform-origin: center 140%;
-	transform: translateX(calc(var(--fan-offset) * 52px))
-		translateY(calc(var(--fan-abs) * 10px))
-		rotate(calc(var(--fan-offset) * 7deg));
-	transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease, z-index 0s;
-}
-
-.mmz-fan-deck:hover .mmz-fan-card {
-	transform: translateX(calc(var(--fan-offset) * 66px))
-		translateY(calc(var(--fan-abs) * 8px))
-		rotate(calc(var(--fan-offset) * 8.5deg));
-}
-
-.mmz-fan-card:hover {
-	z-index: 30 !important;
-	transform: translateX(calc(var(--fan-offset) * 66px))
-		translateY(-28px)
-		rotate(0deg)
-		scale(1.12) !important;
-	box-shadow: 0 22px 46px rgba(20, 38, 66, 0.28);
-}
-
-@media (max-width: 768px) {
-	.mmz-clothesline-stage {
-		height: auto;
-		padding: 3rem 0;
-	}
-	.mmz-clothesline-sticky {
-		position: relative;
-		height: auto;
-	}
-	.mmz-clothesline-track {
-		overflow-x: auto;
-		padding: 2rem 1.25rem;
-		gap: 1.5rem;
-		scroll-snap-type: x mandatory;
-	}
-	.mmz-polaroid {
-		width: 78vw;
-		scroll-snap-align: center;
-	}
-	.mmz-fan-deck {
-		height: 220px;
-	}
-	.mmz-fan-card {
-		width: 150px;
-		height: 108px;
-		transform: translateX(calc(var(--fan-offset) * 26px))
-			translateY(calc(var(--fan-abs) * 7px))
-			rotate(calc(var(--fan-offset) * 6deg));
-	}
-}
-
-/* 尊重系统减少动态效果偏好 */
-@media (prefers-reduced-motion: reduce) {
-	.mmz-clothesline-stage {
-		height: auto;
-		padding: 3rem 0;
-	}
-	.mmz-clothesline-sticky {
-		position: relative;
-		height: auto;
-	}
-	.mmz-clothesline-track {
-		overflow-x: auto;
-		padding: 2rem 2rem;
-	}
-}
-
-/* 左上角品牌悬停个人名片弹窗 */
-.brand-popover-wrap {
-	position: relative;
-}
-
+.brand-popover-wrap { position: relative; }
 .brand-popover-card {
 	position: absolute;
-	top: calc(100% + 10px);
-	left: 0;
-	width: 310px;
-	opacity: 0;
-	visibility: hidden;
-	transform: translateY(8px) scale(0.98);
-	transition: opacity 200ms ease, transform 200ms ease, visibility 200ms ease;
 	z-index: 90;
-	pointer-events: none;
+	top: 100%;
+	left: 0;
+	padding-top: 1rem;
+	width: min(23rem, calc(100vw - 3rem));
+	visibility: hidden;
+	opacity: 0;
+	transform: translateY(5px);
+	transition: visibility .18s, opacity .18s, transform .24s var(--mmz-ease);
 }
-
-.brand-popover-wrap:hover .brand-popover-card,
-.brand-popover-wrap:focus-within .brand-popover-card {
-	opacity: 1;
+.brand-popover-card > div {
+	max-height: calc(100dvh - 7rem);
+	overflow: auto;
+	background: var(--card-bg);
+	box-shadow: 0 18px 60px #0b224235;
+}
+.brand-popover-wrap:not([data-dismissed]):is(:has(:focus-visible), :hover) .brand-popover-card {
 	visibility: visible;
-	transform: translateY(0) scale(1);
-	pointer-events: auto;
+	opacity: 1;
+	transform: none;
+	transition-delay: .13s;
+}
+.mmz-calendar {
+	display: grid;
+	grid-template-columns: repeat(12,minmax(0,1fr));
+	gap: 3px;
+	text-align: center;
+	font-size: 10px;
+	color: var(--mmz-muted);
+}
+.mmz-month { display: grid; gap: 3px; }
+.mmz-month:focus-visible { outline: 1px solid var(--primary); outline-offset: 2px; }
+.mmz-month i {
+	height: 7px;
+	border-radius: 2px;
+	background: color-mix(in srgb, var(--primary) var(--heat), var(--card-bg));
+}
+.mmz-month:is(:hover,:focus-visible) { color: var(--primary); }
+.mmz-month:is(:hover,:focus-visible) i { outline: 1px solid var(--mmz-edge); }
+@media (max-width: 520px) {
+	#top-row #navbar-wrapper #navbar > .mmz-nav { padding-inline: .35rem; width: calc(100% - 1rem); }
+	#navbar .brand-popover-wrap > a { padding-inline: .4rem; font-size: clamp(11px,3.5vw,14px); white-space: nowrap; }
+	#navbar .mmz-tools .btn-plain { width: min(10vw, 2.75rem); }
+	#navbar .brand-popover-card { width: calc(100vw - 2rem); }
 }

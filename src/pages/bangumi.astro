@@ -59,6 +59,8 @@ const categoryMap = {
 	real: { id: "real", name: i18n(I18nKey.bangumiCategoryReal), subjectType: 6 },
 };
 
+// 离线构建时区分“未能同步”和“没有收藏”，避免显示误导性的零计数。
+let offline = false;
 // 获取Bangumi数据的函数 - 支持分页获取所有数据
 async function fetchBangumiData(username: string, subjectType: number) {
 	try {
@@ -131,6 +133,12 @@ async function fetchBangumiData(username: string, subjectType: number) {
 		console.log(`[Bangumi] 总共获取到 ${allData.length} 条数据`);
 		return allData;
 	} catch (error) {
+		if (error instanceof TypeError && error.message === "fetch failed") {
+			const cause = error.cause as { code?: string } | undefined;
+			offline = true;
+			console.warn(`[Bangumi] 接口不可达（${cause?.code ?? "网络不可用"}），本次构建提供主页入口。`);
+			return [];
+		}
 		console.error("[Bangumi] 获取数据时出错:", error);
 		return [];
 	}
@@ -165,6 +173,7 @@ for (const [categoryKey, enabled] of Object.entries(bangumiConfig.categories)) {
 				bangumiConfig.username!,
 				categoryInfo.subjectType,
 			);
+			if (offline) break;
 			bangumiData[categoryKey] = data;
 			tabs.push({
 				id: categoryKey,
@@ -221,12 +230,21 @@ const activeTab = tabs[0]?.id || "anime";
                 <p class="text-base text-neutral-600 dark:text-neutral-400 leading-relaxed">
                     {i18n(I18nKey.bangumiSubtitle)}
                 </p>
-                <p class="text-xs text-neutral-500 dark:text-neutral-500 mt-2">
+                {!offline && <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-2">
                     {i18n(I18nKey.bangumiLastUpdated)} {buildTime}
-                </p>
+                </p>}
             </div>
 
       <!-- Tab 导航和内容 -->
+      {offline && (
+        <div class="mmz-notice p-6 text-center text-sm text-75 mb-6">
+          <p>番剧收藏暂时未能完整同步</p>
+          <a class="inline-block mt-3 text-(--btn-content) hover:underline"
+             href={`https://bgm.tv/user/${bangumiConfig.username}`} target="_blank" rel="noopener noreferrer">
+            前往 Bangumi 查看收藏 ↗
+          </a>
+        </div>
+      )}
       {tabs.length > 0 ? (
         <>
           <TabNav tabs={tabs} activeTab={activeTab} />
@@ -241,7 +259,7 @@ const activeTab = tabs[0]?.id || "anime";
           />
           ))}
         </>
-      ) : (
+      ) : offline ? null : (
         <div class="text-center py-16">
           <div class="inline-flex items-center justify-center w-16 h-16 bg-(--btn-regular-bg) rounded-full mb-6 border border-(--line-divider)">
             <Icon name="material-symbols:settings" class="text-[2rem] text-(--btn-content)" />

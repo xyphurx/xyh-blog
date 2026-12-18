@@ -297,6 +297,7 @@ const bannerCarouselInterval = Math.max(
     </div>
 </div>
 
+<div id="page-shell">
 <!-- Wallpaper - 如果允许切换则始终渲染，否则只渲染当前模式 -->
 {(isWallpaperSwitchable || isBannerMode || isFullscreenMode || isOverlayMode) && (
 <div id="wallpaper-wrapper" class:list={[
@@ -906,6 +907,7 @@ const bannerCarouselInterval = Math.max(
     </div>
 </div>
 
+</div>
 <FloatingControls headings={headings} />
 
 
