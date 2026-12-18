@@ -1,0 +1,35 @@
+---
+import { Icon } from "astro-icon/components";
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import { getCategoryList } from "@/utils/content-utils";
+
+const categories = await getCategoryList();
+---
+
+<MainGridLayout title="分类" description="按分类浏览全部文章">
+	<div class="mmz-card p-6 md:p-9 onload-animation">
+		<div class="flex items-center gap-3 mb-2">
+			<div class="h-9 w-9 rounded-xl bg-(--primary) flex items-center justify-center text-white">
+				<Icon name="material-symbols:category-outline-rounded" class="text-xl" />
+			</div>
+			<h1 class="text-2xl md:text-3xl font-bold text-90">文章分类</h1>
+		</div>
+		<p class="text-sm text-50 mb-6">共 {categories.length} 个分类</p>
+
+		<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+			{categories.map((cat) => (
+				<a
+					href={cat.url}
+					class="group flex items-center justify-between p-4 rounded-xl border border-(--line-divider) hover:border-(--primary) bg-(--card-bg)/60 transition-all hover:-translate-y-0.5"
+				>
+					<span class="font-semibold text-90 group-hover:text-(--primary) transition-colors">
+						{cat.name}
+					</span>
+					<span class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-(--btn-regular-bg) text-(--primary)">
+						{cat.count} 篇
+					</span>
+				</a>
+			))}
+		</div>
+	</div>
+</MainGridLayout>

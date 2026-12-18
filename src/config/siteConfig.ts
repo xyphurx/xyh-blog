@@ -7,19 +7,19 @@ const SITE_LANG = "zh_CN";
 
 export const siteConfig: SiteConfig = {
 	// 站点标题
-	title: "玉米蛋蛋",
+	title: "玉米蛋蛋の日常",
 
 	// 站点副标题
-	subtitle: "记录思考，沉淀技术与生活",
+	subtitle: "春风若有怜花意",
 
 	// 站点 URL
 	site_url: "https://www.umili.xyz",
 
 	// 站点描述
-	description: "玉米蛋蛋的个人博客，记录思考，沉淀技术与生活。",
+	description: "玉米蛋蛋の日常 — 春风若有怜花意，可否许我再少年。",
 
 	// 站点关键词
-	keywords: ["玉米蛋蛋", "博客", "技术博客", "生活记录", "Astro"],
+	keywords: ["玉米蛋蛋", "玉米蛋蛋の日常", "UMILI", "博客", "生活记录", "Astro"],
 
 	// 主题色
 	themeColor: {
@@ -61,7 +61,7 @@ export const siteConfig: SiteConfig = {
 			alt: "玉米蛋蛋",
 		},
 		// 导航栏标题
-		title: "玉米蛋蛋",
+		title: "玉米蛋蛋の日常",
 		// 全宽导航栏，导航栏是否占满屏幕宽度
 		widthFull: false,
 		// 导航菜单对齐方式，left：左对齐，center：居中
@@ -112,14 +112,14 @@ export const siteConfig: SiteConfig = {
 	pages: {
 		// 友链页面开关
 		friends: true,
-		// 赞助页面开关
-		sponsor: false,
-		// 留言板页面开关，需要配置评论系统
+		// 赞助/打赏页面开关
+		sponsor: true,
+		// 留言板页面开关
 		guestbook: false,
-		// 番组计划页面开关，含追番、游戏、书籍和音乐，dev调试时只获取一页数据，build才会获取全部数据
-		bangumi: false,
+		// 番剧页面开关
+		bangumi: true,
 		// 相册页面开关
-		gallery: false,
+		gallery: true,
 	},
 
 	// 分类导航栏开关，在首页和归档页顶部显示分类快捷导航

@@ -1,0 +1,39 @@
+---
+import { Icon } from "astro-icon/components";
+import { mmzConfig } from "@/config/mmzConfig";
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+
+const { devices } = mmzConfig;
+---
+
+<MainGridLayout title="我的设备" description="日常使用的数码与外设清单">
+	<div class="mmz-card p-6 md:p-9 onload-animation">
+		<div class="flex items-center gap-3 mb-2">
+			<div class="h-9 w-9 rounded-xl bg-(--primary) flex items-center justify-center text-white">
+				<Icon name="material-symbols:devices-outline-rounded" class="text-xl" />
+			</div>
+			<h1 class="text-2xl md:text-3xl font-bold text-90">我的设备</h1>
+		</div>
+		<p class="text-sm text-50 mb-6">陪伴日常折腾与生活的数码装备</p>
+
+		<div class="space-y-6">
+			{devices.map((group) => (
+				<div>
+					<h2 class="text-base font-bold text-90 mb-3 flex items-center gap-2">
+						<span class="w-1 h-4 rounded-full bg-(--primary)"></span>
+						{group.category}
+					</h2>
+					<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+						{group.items.map((item) => (
+							<div class="p-4 rounded-xl border border-(--line-divider) bg-(--card-bg)/65">
+								<div class="font-semibold text-90">{item.name}</div>
+								<div class="text-xs font-mono text-(--primary) mt-0.5">{item.spec}</div>
+								{item.note && <p class="text-xs text-50 mt-1.5">{item.note}</p>}
+							</div>
+						))}
+					</div>
+				</div>
+			))}
+		</div>
+	</div>
+</MainGridLayout>

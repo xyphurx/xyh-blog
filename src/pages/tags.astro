@@ -1,0 +1,32 @@
+---
+import { Icon } from "astro-icon/components";
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import { getTagList } from "@/utils/content-utils";
+import { getTagUrl } from "@/utils/url-utils";
+
+const tags = await getTagList();
+---
+
+<MainGridLayout title="标签" description="按标签浏览全部文章">
+	<div class="mmz-card p-6 md:p-9 onload-animation">
+		<div class="flex items-center gap-3 mb-2">
+			<div class="h-9 w-9 rounded-xl bg-(--primary) flex items-center justify-center text-white">
+				<Icon name="material-symbols:sell-outline" class="text-xl" />
+			</div>
+			<h1 class="text-2xl md:text-3xl font-bold text-90">标签云</h1>
+		</div>
+		<p class="text-sm text-50 mb-6">共 {tags.length} 个标签</p>
+
+		<div class="flex flex-wrap gap-3">
+			{tags.map((tag) => (
+				<a
+					href={getTagUrl(tag.name)}
+					class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-(--line-divider) hover:border-(--primary) bg-(--card-bg)/60 text-sm text-75 hover:text-(--primary) transition-all hover:-translate-y-0.5"
+				>
+					<span>#{tag.name}</span>
+					<span class="text-xs font-mono opacity-60">{tag.count}</span>
+				</a>
+			))}
+		</div>
+	</div>
+</MainGridLayout>

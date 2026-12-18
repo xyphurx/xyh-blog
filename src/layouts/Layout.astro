@@ -577,6 +577,13 @@ const siteLang = lang.replace("_", "-");
     ]}
   >
 
+    <div id="m3e-texture-canvas" aria-hidden="true"></div>
+    <script is:inline>
+      (function () {
+        var saved = localStorage.getItem("bgTexture") || "puzzle";
+        document.documentElement.setAttribute("data-bg-texture", saved);
+      })();
+    </script>
     <div id="progress-bar"></div>
 
     <!-- 页面顶部渐变高光效果 - 只在full和semifull模式下显示 -->

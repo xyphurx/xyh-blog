@@ -1,0 +1,77 @@
+---
+import { Icon } from "astro-icon/components";
+import { mmzConfig } from "@/config/mmzConfig";
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+
+const { compass } = mmzConfig;
+---
+
+<MainGridLayout title="网址导航" description="常用工具与宝藏网站收藏">
+	<div class="mmz-card p-6 md:p-9 onload-animation">
+		<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+			<div>
+				<div class="flex items-center gap-3 mb-1">
+					<div class="h-9 w-9 rounded-xl bg-(--primary) flex items-center justify-center text-white">
+						<Icon name="material-symbols:explore-outline-rounded" class="text-xl" />
+					</div>
+					<h1 class="text-2xl md:text-3xl font-bold text-90">网址导航</h1>
+				</div>
+				<p class="text-sm text-50">个人常用的效率工具与灵感站点</p>
+			</div>
+			<input
+				id="compass-search"
+				type="search"
+				placeholder="快速筛选网站..."
+				class="px-3.5 py-2 rounded-xl border border-(--line-divider) bg-(--card-bg)/80 text-sm text-90 focus:outline-none focus:border-(--primary) w-full sm:w-56"
+			/>
+		</div>
+
+		<div class="space-y-6" id="compass-list">
+			{compass.map((group) => (
+				<div class="compass-group">
+					<h2 class="text-base font-bold text-90 mb-3 flex items-center gap-2">
+						<span class="w-1 h-4 rounded-full bg-(--primary)"></span>
+						{group.category}
+					</h2>
+					<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+						{group.items.map((site) => (
+							<a
+								href={site.url}
+								target="_blank"
+								rel="noopener noreferrer"
+								data-search={`${site.name} ${site.desc}`.toLowerCase()}
+								class="compass-item group p-4 rounded-xl border border-(--line-divider) hover:border-(--primary) bg-(--card-bg)/65 transition-all hover:-translate-y-0.5 block"
+							>
+								<div class="flex items-center justify-between gap-2 mb-1">
+									<span class="font-semibold text-90 group-hover:text-(--primary) transition-colors">
+										{site.name}
+									</span>
+									<Icon name="material-symbols:north-east-rounded" class="text-sm text-50 group-hover:text-(--primary)" />
+								</div>
+								<p class="text-xs text-50 line-clamp-2">{site.desc}</p>
+							</a>
+						))}
+					</div>
+				</div>
+			))}
+		</div>
+	</div>
+
+	<script is:inline>
+		(function () {
+			function bindCompassSearch() {
+				var input = document.getElementById("compass-search");
+				if (!input) return;
+				input.oninput = function () {
+					var q = (input.value || "").trim().toLowerCase();
+					document.querySelectorAll(".compass-item").forEach(function (el) {
+						var hay = el.getAttribute("data-search") || "";
+						el.style.display = !q || hay.indexOf(q) !== -1 ? "" : "none";
+					});
+				};
+			}
+			bindCompassSearch();
+			document.addEventListener("swup:contentReplaced", bindCompassSearch);
+		})();
+	</script>
+</MainGridLayout>
