@@ -51,7 +51,7 @@ export const backgroundWallpaper: BackgroundWallpaperConfig = {
 			// 是否允许用户通过控制面板切换横幅标题显示
 			switchable: false,
 			// 主页横幅主标题
-			title: "Firefly",
+			title: "玉米蛋蛋",
 			// 主页横幅主标题字体大小
 			titleSize: "2.4rem",
 			// 主页横幅副标题
