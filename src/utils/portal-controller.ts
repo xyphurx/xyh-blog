@@ -20,9 +20,7 @@ type TileState = {
 	scatterY: number;
 	scatterScale: number;
 	scatterRotation: number;
-	scatterBlur: number;
 	scatterOpacity: number;
-	scatterBrightness: number;
 };
 
 function num(el: HTMLElement, key: string, fallback: number): number {
@@ -78,9 +76,7 @@ export function mountPortalHero(): () => void {
 		scatterY: num(el, "scatterY", 50),
 		scatterScale: num(el, "scatterScale", 1),
 		scatterRotation: num(el, "scatterRotation", 0),
-		scatterBlur: num(el, "scatterBlur", 0),
 		scatterOpacity: num(el, "scatterOpacity", 1),
-		scatterBrightness: num(el, "scatterBrightness", 1),
 	}));
 
 	// 悬停单张卡片触发 3D 弹性翻牌（仅在未开始滚动翻面时生效）
@@ -108,7 +104,14 @@ export function mountPortalHero(): () => void {
 	// 视口可见性控制细雨 rAF
 	let heroInView = true;
 	let rainWanted = false;
-	const syncRain = () => rain.setActive(rainWanted && heroInView);
+	let lastRainActive = false;
+	let lastHintHidden = false;
+	const syncRain = () => {
+		const next = rainWanted && heroInView;
+		if (next === lastRainActive) return;
+		lastRainActive = next;
+		rain.setActive(next);
+	};
 	const io = new IntersectionObserver(
 		(entries) => {
 			for (const entry of entries) heroInView = entry.isIntersecting;
@@ -169,7 +172,7 @@ export function mountPortalHero(): () => void {
 					scale: t.scatterScale,
 					rotation: t.scatterRotation,
 					opacity: t.scatterOpacity,
-					filter: `blur(${t.scatterBlur}px) brightness(${t.scatterBrightness})`,
+					force3D: true,
 				});
 			}
 
@@ -177,17 +180,19 @@ export function mountPortalHero(): () => void {
 				scrollTrigger: {
 					trigger: hero,
 					start: "top top",
-					end: () => `+=${Math.round(Math.max(2400, heroH * 3.1))}`,
+					end: () => `+=${Math.round(Math.max(2000, heroH * 2.5))}`,
 					pin: true,
-					scrub: 0.45,
+					scrub: 0.25,
 					anticipatePin: 1,
 					invalidateOnRefresh: true,
 					onUpdate: (self) => {
 						scrollFlipped = self.progress > 0.02;
 						rainWanted = self.progress >= 0.72;
 						syncRain();
-						if (scrollHint) {
-							scrollHint.style.opacity = self.progress > 0.04 ? "0" : "1";
+						const hideHint = self.progress > 0.04;
+						if (scrollHint && hideHint !== lastHintHidden) {
+							lastHintHidden = hideHint;
+							scrollHint.style.opacity = hideHint ? "0" : "1";
 						}
 					},
 				},
@@ -201,6 +206,7 @@ export function mountPortalHero(): () => void {
 					duration: 0.18,
 					ease: "power2.inOut",
 					stagger: { amount: 0.09, from: "random" },
+					force3D: true,
 				},
 				0,
 			);
@@ -210,7 +216,7 @@ export function mountPortalHero(): () => void {
 				tl.to(cover, { autoAlpha: 0, duration: 0.08, ease: "power1.out" }, 0.18);
 			}
 
-			// 阶段 2 (0.24 -> 0.56): 24 块甘雨碎片错峰归位拼合，中央准星正句淡出
+			// 阶段 2 (0.24 -> 0.56): 24 块甘雨碎片仅用 GPU transform/opacity 错峰归位拼合（零 blur 开销）
 			if (mosaicLine) {
 				tl.to(mosaicLine, { autoAlpha: 0, scale: 0.94, duration: 0.12 }, 0.25);
 			}
@@ -225,9 +231,9 @@ export function mountPortalHero(): () => void {
 						scale: 1,
 						rotation: 0,
 						opacity: 1,
-						filter: "blur(0px) brightness(1)",
 						duration: 0.2,
 						ease: "power3.out",
+						force3D: true,
 					},
 					startAt,
 				);

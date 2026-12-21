@@ -80,12 +80,12 @@ export function initPortalRain(
 		if (!canvas || !context) return;
 		width = Math.max(1, hero.clientWidth || window.innerWidth);
 		height = Math.max(1, hero.clientHeight || window.innerHeight);
-		const dpr = Math.min(1.5, Math.max(1, window.devicePixelRatio || 1));
+		const dpr = 1;
 		canvas.width = Math.round(width * dpr);
 		canvas.height = Math.round(height * dpr);
 		context.setTransform(dpr, 0, 0, dpr, 0, 0);
 		const intensity = Math.min(1, Math.max(0, config.intensity ?? 0.55));
-		const count = Math.max(14, Math.round(74 * intensity));
+		const count = Math.max(12, Math.round(48 * intensity));
 		drops = Array.from({ length: count }, () => createDrop(width, height, true));
 		splashes = [];
 	}
