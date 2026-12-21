@@ -51,31 +51,30 @@
 	-webkit-user-select: none;
 }
 
-/* 浅色玻璃：跟随站点主题（对应 wisland 的 light 色板），
-   底色做「实」一些，文字压深，保证小字与数据可读 */
+/* 浅色玻璃：清透蓝白风格 */
 :root:not(.dark) .dynamic-island {
-	--di-text: #10131a;
-	--di-text-dim: rgb(16 19 26 / 62%);
-	--di-surface: rgb(240 242 247 / 92%);
-	--di-surface-solid: rgb(250 251 253 / 97%);
-	--di-line: rgb(0 0 0 / 8%);
-	--di-hover: rgb(0 0 0 / 7%);
-	--di-active: rgb(0 0 0 / 13%);
-	/* 强调色跟随站点黑白灰阶：热力图、公告标签、播放键都走中性色，不再用蓝色 */
-	--di-accent: #2b2b2b;
+	--di-text: #1c314f;
+	--di-text-dim: rgb(43 84 130 / 70%);
+	--di-surface: rgb(242 247 254 / 94%);
+	--di-surface-solid: rgb(250 252 255 / 98%);
+	--di-line: rgb(59 110 165 / 12%);
+	--di-hover: rgb(59 110 165 / 8%);
+	--di-active: rgb(59 110 165 / 14%);
+	/* 强调色跟随清透蓝白主题：热力图、公告标签、播放键、导航高亮全部走温润钢蓝 */
+	--di-accent: #3b6ea5;
 	--di-on-accent: #fff;
-	--di-cyan: #0e7490;
-	--di-tint-a: rgb(255 255 255 / 72%);
-	--di-tint-b: rgb(255 255 255 / 0%);
+	--di-cyan: #2c6db5;
+	--di-tint-a: rgb(255 255 255 / 80%);
+	--di-tint-b: rgb(226 239 255 / 10%);
 	--di-rim-a: rgb(255 255 255 / 96%);
-	--di-rim-b: rgb(255 255 255 / 46%);
-	--di-outline: rgb(0 0 0 / 12%);
-	--di-shadow: rgb(0 0 0 / 12%);
-	--di-float-shadow: rgb(0 0 0 / 7%);
-	--di-flow: rgb(90 110 140 / 42%);
-	/* 光泽与落影参数：浅色沿用引入变量前的取值 */
-	--di-gloss-top: rgb(255 255 255 / 10%);
-	--di-gloss-bottom: rgb(255 255 255 / 4%);
+	--di-rim-b: rgb(191 219 254 / 52%);
+	--di-outline: rgb(59 110 165 / 18%);
+	--di-shadow: rgb(28 49 79 / 12%);
+	--di-float-shadow: rgb(28 49 79 / 8%);
+	--di-flow: rgb(59 110 165 / 38%);
+	/* 光泽与落影参数 */
+	--di-gloss-top: rgb(255 255 255 / 14%);
+	--di-gloss-bottom: rgb(147 197 253 / 8%);
 	--di-shadow-spread: 12px;
 	--di-shadow-blur: 3px;
 	--di-shadow-y: 1.5px;
