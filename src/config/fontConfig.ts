@@ -5,7 +5,7 @@ export const fontConfig = {
 	// 是否预加载字体文件
 	preload: true,
 	// 当前选择的字体，支持多个字体组合
-	selected: ["lxgw-wenkai-screen"],
+	selected: ["system"] as string[],
 
 	// 字体列表
 	// 推荐使用可靠的 CDN 服务商提供的字体链接，它天然做了按需分片加载，且性能较好
@@ -13,15 +13,6 @@ export const fontConfig = {
 	// 也可以使用本地字体文件，需自行进行字体子集化处理，否则会因为字体文件庞大增加带宽负担导致页面加载缓慢甚至无法加载
 	// 如果进行字体子集化处理，会导致动态内容（如评论，Bangumi等）无法正确显示字体，因此不推荐使用本地字体文件
 	fonts: {
-		// 霞鹜文楷屏幕阅读版（按需分片加载）
-		"lxgw-wenkai-screen": {
-			id: "lxgw-wenkai-screen",
-			name: "霞鹜文楷",
-			src: "https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-web/style.css",
-			family: "LXGW WenKai Screen",
-			display: "swap" as const,
-		},
-
 		// 系统字体
 		system: {
 			id: "system",
@@ -29,15 +20,6 @@ export const fontConfig = {
 			src: "", // 系统字体无需 src
 			family:
 				"system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif",
-		},
-
-		// Google Fonts - Zen Maru Gothic
-		"zen-maru-gothic": {
-			id: "zen-maru-gothic",
-			name: "Zen Maru Gothic",
-			src: "https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@300;400;500;700;900&display=swap",
-			family: "Zen Maru Gothic",
-			display: "swap" as const,
 		},
 
 		// Google Fonts - Inter
@@ -88,5 +70,5 @@ export const fontConfig = {
 		"Segoe UI",
 		"Roboto",
 		"sans-serif",
-	],
+	] as string[],
 };

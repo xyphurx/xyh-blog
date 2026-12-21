@@ -10,66 +10,104 @@ export const siteConfig: SiteConfig = {
 	title: "玉米蛋蛋の日常",
 
 	// 站点副标题
-	subtitle: "春风若有怜花意",
+	subtitle: "umilily",
+
+	// 头像：owner=站长，bot=AI bot
+	avatar: {
+		owner: "https://img.060205.xyz/file/背景/1780241162131_头像.png",
+		bot: "/assets/images/aut-bot.webp",
+	},
 
 	// 站点 URL
 	site_url: "https://www.umili.xyz",
 
 	// 站点描述
-	description: "玉米蛋蛋の日常 — 春风若有怜花意，可否许我再少年。",
+	description: "春风若有怜花意，可否许我再少年。记录生活与点滴灵感。",
 
 	// 站点关键词
-	keywords: ["玉米蛋蛋", "玉米蛋蛋の日常", "UMILI", "博客", "生活记录", "Astro"],
+	keywords: ["umilily", "玉米蛋蛋", "玉米蛋蛋の日常", "博客", "生活记录", "Astro"],
 
-	// 主题色
+	// 主题色（淡蓝色）
 	themeColor: {
-		// 主题色的默认色相，范围从 0 到 360。232 为温润克制的暖蓝色
-		hue: 232,
-		// 是否对访问者隐藏主题色选择器
-		fixed: true,
-		// 默认模式："light" 亮色，"dark" 暗色，"system" 跟随系统
+		hue: 215,
+		fixed: false,
 		defaultMode: "system",
 	},
 
 	// 页面整体宽度（单位：rem）
 	// 数值越大可以让页面内容区域更宽
 	// 在使用单侧栏边栏时，建议调低一些宽度以获得更好的视觉效果。
-	pageWidth: 86,
-
-	// 网站Card样式配置
-	card: {
-		// 是否开启卡片边框和阴影，开启后让网站更有立体感
-		border: true,
-		// 是否让卡片风格跟随主题色相
-		followTheme: false,
-	},
+	pageWidth: 100,
 
 	// Favicon 配置
 	favicon: [
 		{
-			// 专属暖蓝数字书房 SVG 图标
+			src: "/favicon/favicon.ico",
+			sizes: "32x32",
+		},
+		{
+			src: "/favicon/favicon-16x16.png",
+			sizes: "16x16",
+		},
+		{
+			src: "/favicon/favicon-32x32.png",
+			sizes: "32x32",
+		},
+		{
+			src: "/favicon/favicon-48x48.png",
+			sizes: "48x48",
+		},
+		{
 			src: "/favicon/favicon.svg",
+			sizes: "any",
+		},
+		{
+			src: "/favicon/apple-touch-icon.png",
+			sizes: "180x180",
+		},
+		{
+			src: "/favicon/apple-touch-icon-152x152.png",
+			sizes: "152x152",
+		},
+		{
+			src: "/favicon/apple-touch-icon-167x167.png",
+			sizes: "167x167",
+		},
+		{
+			src: "/favicon/apple-touch-icon-180x180.png",
+			sizes: "180x180",
+		},
+		{
+			src: "/favicon/android-chrome-192x192.png",
+			sizes: "192x192",
+		},
+		{
+			src: "/favicon/android-chrome-512x512.png",
+			sizes: "512x512",
+		},
+		{
+			src: "/favicon/safari-pinned-tab.svg",
+			sizes: "any",
 		},
 	],
 
 	// 导航栏配置
 	navbar: {
 		// 导航栏Logo
+		// 支持三种类型：
+		// 1. Astro图标库: { type: "icon", value: "material-symbols:home-pin-outline" }
+		// 2. 本地图片（public目录，不优化）: { type: "image", value: "/assets/images/logo.webp", alt: "Logo" }
+		// 3. 本地图片（src目录，自动优化但会增加构建时间，推荐）: { type: "image", value: "assets/images/logo.webp", alt: "Logo" }
+		// 4. 网络图片: { type: "url", value: "https://example.com/logo.png", alt: "Logo" }
 		logo: {
 			type: "image",
-			value: "/favicon/favicon.svg",
-			alt: "玉米蛋蛋",
+			value: "assets/images/logo.png",
+			alt: "logo",
 		},
 		// 导航栏标题
-		title: "玉米蛋蛋の日常",
+		title: "umilily",
 		// 全宽导航栏，导航栏是否占满屏幕宽度
 		widthFull: false,
-		// 导航菜单对齐方式，left：左对齐，center：居中
-		menuAlign: "center",
-		// 导航栏图标和标题是否跟随主题色
-		followTheme: false,
-		// 导航栏是否固定在顶部并始终可见
-		stickyNavbar: true,
 	},
 
 	// 站点开始日期，用于统计运行天数
@@ -91,65 +129,55 @@ export const siteConfig: SiteConfig = {
 	// 文章过期阈值（天数），超过此天数才显示"上次编辑"卡片
 	outdatedThreshold: 30,
 
-	// 是否开启分享海报生成功能
-	sharePoster: true,
+	// 是否显示文章顶部的分享按钮行（QQ / 邮件 / 飞书 / X / WhatsApp / 复制链接）
+	postShare: true,
 
-	// OpenGraph图片功能,注意开启后要渲染很长时间，不建议本地调试的时候开启
+	// OpenGraph 分享图：开启后 Layout 的 og:image 取 /og/<slug>.jpg（1200x630 JPEG），
+	// 内容就是文章封面本身，构建期按 cover 裁剪归一化——封面尺寸、格式不受 OG 限制。
+	// 没封面 / image 为 "api" / 随机封面的文章统一用 og 端点里的站点默认图。
+	// 关掉则退回正文封面的 WebP 变体，QQ / 微信抓取器对 WebP 不稳定，不推荐。
 	generateOgImages: false,
 
-	// bangumi配置
-	bangumi: {
-		// Bangumi用户ID
-		userId: "1143164",
-		// 条目类型排序，数组中的类型将按顺序优先展示
-		// 可选值: "anime" | "book" | "music" | "game" | "real" (暂不支持"real"类型)
-		// 未列出的类型将按默认顺序排在后面
-		categoryOrder: ["anime", "book", "music", "game"],
+	// 站点默认 OG 图：供 JSON-LD 结构化数据（Person.image / Organization.logo）与
+	// generateOgImages 关闭时的 og:image 兜底使用。开启后 OG 分享图由 /og 端点统一
+	// 输出 1200x630 JPEG，本项不再参与文章卡片，因此不必为抓取器挑格式。
+	// 与 coverImageConfig.randomCoverImage.fallback（随机封面图 API 失败的回退，走浏览器
+	// <img>）互不相干，两者是同一份美术的不同编码，并非重复配置
+	defaultOgImage: "/assets/images/aut-master.jpg",
+
+	// 页面加载动效配置
+	pageLoader: {
+		// 是否启用（进入首页时的全屏加载动效）。仅桌面端生效：
+		// 动效结束要把那对眼睛飞进灵动岛，而灵动岛本身只在 >=1024px 渲染
+		enabled: true,
 	},
 
 	// 页面开关配置 - 控制特定页面的访问权限，设为false会返回404
-	// bangumi的数据为编译时获取的，所以不是实时数据，请配置bangumi.userId
 	pages: {
 		// 友链页面开关
 		friends: true,
-		// 赞助/打赏页面开关
+		// 打赏页面开关
 		sponsor: true,
-		// 留言板页面开关
-		guestbook: false,
-		// 番剧页面开关
-		bangumi: true,
-		// 相册页面开关
-		gallery: true,
-	},
-
-	// 分类导航栏开关，在首页和归档页顶部显示分类快捷导航
-	categoryBar: true,
-
-	// 文章列表布局配置
-	postListLayout: {
-		// 默认布局模式："list" 列表模式（单列布局），"grid" 网格模式（多列布局）
-		defaultMode: "list",
-		// 移动端默认布局模式，不设置则跟随 defaultMode
-		mobileDefaultMode: "list",
-		// 是否在文章列表中显示标签
-		showTags: true,
-		// 文章简介显示行数，设为 0 则不截断
-		descriptionLines: 2,
-		// 是否允许用户切换布局
-		allowSwitch: true,
-		// 网格布局配置，仅在 defaultMode 为 "grid" 或允许切换布局时生效
-		grid: {
-			// 是否开启瀑布流布局，同时有封面图和无封面图的混合文章推荐开启
-			masonry: false,
-			// 网格模式卡片最小宽度(px)，浏览器根据容器宽度自动计算列数
-			columnWidth: 320,
-		},
+		// 留言板页面开关，需要配置评论系统
+		guestbook: true,
+		// 相册页面开关（站内相册已关闭，改由 Logo 站点面板外链到独立相册站）
+		gallery: false,
+		// 收藏API页面开关
+		collections: true,
+		// 文档页面开关（/list/ 文章列表，导航栏「文章」下拉里显示为「文档」）
+		postList: true,
+		// 归档页面开关
+		archive: true,
+		// 关于页面开关
+		about: true,
+		// 图谱页面开关（/categories/，导航栏显示为「图谱」）
+		categories: true,
 	},
 
 	// 分页配置
 	pagination: {
 		// 每页显示的文章数量
-		postsPerPage: 10,
+		postsPerPage: 6,
 	},
 
 	// 统计分析
@@ -158,16 +186,18 @@ export const siteConfig: SiteConfig = {
 		googleAnalyticsId: "",
 		// Microsoft Clarity ID
 		microsoftClarityId: "",
-		// Umami 统计配置
+		// Umami 统计配置（已清空原作者 ID）
 		umamiAnalytics: {
-			// Umami Website ID
 			websiteId: "",
-			// Umami JS地址，支持使用自建
-			scriptUrl: "https://cloud.umami.is/script.js",
+			shareId: "",
+			scriptUrl: "",
+			pageviews: {
+				enabled: false,
+			},
 			// 是否追踪出站链接
 			trackOutboundLinks: true,
 			// 是否收集浏览器性能指标
-			collectWebVitals: false,
+			collectWebVitals: true,
 			// 会话回放配置
 			relpays: {
 				// 是否启用会话回放
@@ -199,6 +229,12 @@ export const siteConfig: SiteConfig = {
 		},
 	},
 
+	// 归档统计配置
+	archiveStats: {
+		// 年度文章目标，用于计算归档页的完成率
+		annualPostGoal: 50,
+	},
+
 	// 图像优化及响应式配置
 	// 图像优化压缩只保留avif或webp
 	// 响应式图像是为在不同设备上提高性能而调整的图像。这些图像可以调整大小以适应其容器，并且可以根据访问者的屏幕尺寸和分辨率以不同的大小提供。
@@ -215,7 +251,7 @@ export const siteConfig: SiteConfig = {
 		// 为特定域名的图片添加 referrerpolicy="no-referrer" 属性
 		// 支持通配符 *，例如：["i0.hdslb.com", "*.bilibili.com"]
 		// 可解决指定域名图片加载时的 403 问题（如防盗链图片）
-		noReferrerDomains: [],
+		noReferrerDomains: ["*.alcy.cc"],
 	},
 
 	// 字体配置

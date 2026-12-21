@@ -1,22 +1,21 @@
 ---
-import Comment from "@components/comment/index.astro";
-import { Icon } from "astro-icon/components";
-import { commentConfig, siteConfig, sponsorConfig } from "@/config";
+import Icon from "@components/common/Icon.astro";
+import PageTitle from "@/components/common/PageTitle.astro";
+import { siteConfig, sponsorConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import { formatDateToYYYYMMDD } from "@/utils/date-utils";
 import { url } from "@/utils/url-utils";
+import "@/styles/pages/sponsor.css";
 
 // 检查页面是否启用
 if (!siteConfig.pages.sponsor) {
 	return Astro.redirect("/404/");
 }
 
-// 检查评论系统是否启用
-const isCommentEnabled =
-	commentConfig?.type &&
-	commentConfig.type !== "none" &&
-	sponsorConfig.showComment !== false;
+/** 打赏卡片进度拉满对应的金额（元），达到或超过即铺满整张卡片 */
+const SPONSOR_PROGRESS_FULL_AMOUNT = 50;
 
 const title = sponsorConfig.title || i18n(I18nKey.sponsorTitle);
 const description =
@@ -24,26 +23,68 @@ const description =
 const enabledMethods = sponsorConfig.methods.filter((method) => method.enabled);
 const sponsors = sponsorConfig.sponsors || [];
 const showSponsorsList = sponsorConfig.showSponsorsList !== false;
+
+/** 从 "¥648"、"648 元" 这类文案里取出数值，取不到返回 undefined */
+function parseSponsorAmount(amount: string | undefined): number | undefined {
+	const normalized = amount?.replace(/[^\d.]/g, "");
+	if (!normalized) return undefined;
+	const parsed = Number(normalized);
+	return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function formatSponsorDate(date: string | undefined): string {
+	if (!date) return "";
+	const parsed = new Date(date);
+	return Number.isNaN(parsed.getTime()) ? date : formatDateToYYYYMMDD(parsed);
+}
+
+const sponsorCards = sponsors.map((sponsor) => {
+	const amount = parseSponsorAmount(sponsor.amount);
+	const ratio =
+		amount === undefined
+			? 0
+			: Math.min(amount / SPONSOR_PROGRESS_FULL_AMOUNT, 1);
+	const dateText = formatSponsorDate(sponsor.date);
+	const meta =
+		dateText && sponsor.method
+			? i18n(I18nKey.sponsorMetaTemplate)
+					.replace("{date}", dateText)
+					.replace("{method}", sponsor.method)
+			: dateText || sponsor.method || "";
+
+	return {
+		name: sponsor.name,
+		amount: sponsor.amount,
+		meta,
+		progress: Math.round(ratio * 100),
+		amountInFen: amount === undefined ? null : Math.round(amount * 100),
+	};
+});
+
+// 金额以「分」为单位累加，避免浮点误差
+const sponsorTotal = sponsorCards.reduce(
+	(total, card) => total + (card.amountInFen ?? 0),
+	0,
+);
+const hasSponsorAmount = sponsorCards.some((card) => card.amountInFen !== null);
+const formattedSponsorTotal = new Intl.NumberFormat("zh-CN", {
+	style: "currency",
+	currency: "CNY",
+	currencyDisplay: "narrowSymbol",
+}).format(sponsorTotal / 100);
 ---
 
-<MainGridLayout title={title} description={description}>
-  <div class="flex w-full rounded-(--radius-large) overflow-hidden relative min-h-32">
+<MainGridLayout title={title} description={description} hasOwnH1={true}>
+  <div class="flex w-full rounded-(--radius-large) overflow-hidden relative">
     <div class="card-base z-10 px-9 py-6 relative w-full">
       <!-- 页面标题和描述 -->
       <div class="mb-8">
-        <div class="flex items-center gap-3 mb-3">
-            <div class="h-8 w-8 rounded-lg bg-(--primary) flex items-center justify-center text-white dark:text-black/70">
-                <Icon name="material-symbols:favorite" class="text-[1.5rem]"></Icon>
-            </div>
-          <div class="text-3xl font-bold text-neutral-900 dark:text-neutral-100">
-            {title}
-          </div>
-        </div>
-        {description && (
-          <p class="text-base text-neutral-600 dark:text-neutral-400 leading-relaxed mb-4">
-            {description}
-          </p>
-        )}
+        <PageTitle
+          title={title}
+          eyebrow="Sponsor"
+          description={i18n(I18nKey.sponsorMotto)}
+          variant="stacked"
+        />
         {sponsorConfig.usage && (
           <div class="mb-8 p-4 rounded-lg bg-(--primary)/8 dark:bg-(--btn-regular-bg) border border-(--primary)/30 dark:border-none backdrop-blur-xs shadow-xs usage-info-box">
             <div class="flex items-start gap-2">
@@ -57,104 +98,73 @@ const showSponsorsList = sponsorConfig.showSponsorsList !== false;
         )}
       </div>
 
-      <!-- 赞助方式 -->
-      <div class="mb-8">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    {enabledMethods.map((method) => (
-                      <div class="flex flex-col items-center card-base p-6 rounded-lg bg-neutral-50 dark:bg-neutral-900/50 border border-neutral-200 dark:border-neutral-800 hover:border-(--primary) transition-colors">
-                        <!-- 图标和名称 -->
-                        <div class="flex items-center gap-3 mb-4">
-                          {method.icon && (
-                            <Icon name={method.icon} class="text-2xl text-neutral-900 dark:text-neutral-100 transition-colors" />
-                          )}
-                          <h3 class="text-xl font-semibold text-neutral-900 dark:text-neutral-100">
-                            {method.name}
-                          </h3>
-                        </div>
-
-                        <!-- 描述 -->
-                        {method.description && (
-                          <p class="text-sm text-neutral-600 dark:text-neutral-400 mb-4 text-center">
-                            {method.description}
-                          </p>
-                        )}
-
-                        <!-- 二维码或链接 -->
-                        {method.qrCode && (
-                          <div class="relative w-full max-w-[200px] aspect-square bg-white rounded-lg p-4 shadow-md mb-4">
-                            <img
-                              src={url(method.qrCode)}
-                              alt={`${method.name} ${i18n(I18nKey.scanToSponsor)}`}
-                              class="w-full h-full object-contain"
-                              loading="lazy"
-                            />
-                          </div>
-                        )}
-
-                        {method.link && (
-                          <a
-                            href={method.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="inline-flex items-center gap-2 px-4 py-2 bg-(--primary) text-white dark:text-black/70 rounded-lg font-medium hover:bg-(--primary)/90 active:scale-95 transition-all"
-                          >
-                            <span>{i18n(I18nKey.sponsorGoTo)}</span>
-                            <Icon name="fa7-solid:arrow-up-right-from-square" class="text-sm" />
-                          </a>
-                        )}
-                      </div>
-                    ))}
+      <!-- 收款码：一行三个，模糊遮罩 + 居中支付图标，悬停揭示完整二维码 -->
+      {enabledMethods.length > 0 && (
+        <div class="sponsor-qr-grid">
+          {enabledMethods.map((method) => (
+            <figure
+              class:list={[
+                "sponsor-qr-card",
+                { "sponsor-qr-card--empty": !method.qrCode }
+              ]}
+              data-sponsor-qr-card={method.qrCode ? "" : undefined}
+              tabindex={method.qrCode ? 0 : undefined}
+            >
+              <div class="sponsor-qr-card__frame">
+                {method.qrCode ? (
+                  <img
+                    src={url(method.qrCode)}
+                    alt={`${method.name} ${i18n(I18nKey.scanToSponsor)}`}
+                    class="sponsor-qr-card__image"
+                    loading="lazy"
+                  />
+                ) : (
+                  <span class="sponsor-qr-card__empty-text">{i18n(I18nKey.sponsorNotAvailable)}</span>
+                )}
+                {method.icon && (
+                  <span class="sponsor-qr-card__icon">
+                    <Icon name={method.icon} class="sponsor-qr-card__glyph" />
+                  </span>
+                )}
+              </div>
+              <figcaption class="sr-only">{method.name}</figcaption>
+            </figure>
+          ))}
         </div>
-      </div>
+      )}
     </div>
   </div>
 
-  <!-- 赞助者列表 -->
+  <!-- 打赏列表 -->
   {showSponsorsList && (
     <div class="flex w-full rounded-(--radius-large) overflow-hidden relative mt-4">
       <div class="card-base z-10 px-9 py-6 relative w-full">
-        <div class="flex items-center justify-between mb-6">
-          <div class="flex items-center gap-3">
-            <div class="h-8 w-8 rounded-lg bg-(--primary)/10 flex items-center justify-center">
-              <Icon name="material-symbols:emoji-people-rounded" class="text-[1.25rem] text-(--primary)" />
-            </div>
+        <div class="flex items-center mb-6">
+          <div class="sponsor-list__heading">
             <h2 class="text-xl font-bold text-neutral-900 dark:text-neutral-100">
               {i18n(I18nKey.sponsorList)}
             </h2>
+            {hasSponsorAmount && (
+              <span class="sponsor-list__total">
+                {i18n(I18nKey.sponsorTotal)} {formattedSponsorTotal}
+              </span>
+            )}
           </div>
-          {sponsors.length > 0 && (
-            <span class="text-xs text-neutral-400 dark:text-neutral-500">
-              {sponsors.length}
-            </span>
-          )}
         </div>
-        {sponsors.length > 0 ? (
-          <div class="sponsor-grid">
-            {sponsors.map((sponsor) => (
-              <div class="group flex items-center gap-3 p-3 rounded-xl border border-(--line-divider) hover:border-(--primary) transition-all duration-200">
-                {/* 头像占位 */}
-                <div class="w-9 h-9 rounded-full bg-(--primary)/10 flex items-center justify-center shrink-0 group-hover:bg-(--primary)/20 transition-colors">
-                  <span class="text-sm font-bold text-(--primary)">{sponsor.name.charAt(0)}</span>
-                </div>
-
-                {/* 信息 */}
-                <div class="flex-1 min-w-0">
-                  <div class="flex items-center gap-2">
-                    <span class="font-semibold text-sm text-neutral-900 dark:text-neutral-100 truncate">
-                      {sponsor.name}
-                    </span>
-                    {sponsor.amount && (
-                      <span class="shrink-0 text-xs font-bold text-(--primary)">
-                        {sponsor.amount}
-                      </span>
-                    )}
-                  </div>
-                  {sponsor.date && (
-                    <span class="text-[0.65rem] text-neutral-400 dark:text-neutral-500">
-                      {new Date(sponsor.date).toLocaleDateString()}
-                    </span>
-                  )}
-                </div>
+        {sponsorCards.length > 0 ? (
+          <div class="sponsor-list">
+            {sponsorCards.map((sponsor) => (
+              <div
+                class="sponsor-card"
+                style={`--sponsor-progress: ${sponsor.progress}%`}
+              >
+                <span class="sponsor-card__name">{sponsor.name}</span>
+                {sponsor.meta && (
+                  <span class="sponsor-card__meta">{sponsor.meta}</span>
+                )}
+                {sponsor.amount && (
+                  <span class="sponsor-card__amount">{sponsor.amount}</span>
+                )}
               </div>
             ))}
           </div>
@@ -166,30 +176,20 @@ const showSponsorsList = sponsorConfig.showSponsorsList !== false;
       </div>
     </div>
   )}
-  <!-- 评论区 -->
-  {isCommentEnabled && (
-    <div class="mt-4">
-      <Comment customPath="/sponsor/" title="sponsor"  />
-    </div>
-  )}
+
+  <!-- 样式已迁移至 src/styles/pages/sponsor.css -->
+
+  <script>
+    import { definePageIsland } from "@/utils/swup-lifecycle";
+    import {
+      mountSponsorQrReveal,
+      unmountSponsorQrReveal,
+    } from "@/utils/sponsor-qr-controller";
+
+    definePageIsland({
+      name: "sponsor-qr-reveal",
+      mount: mountSponsorQrReveal,
+      unmount: unmountSponsorQrReveal,
+    });
+  </script>
 </MainGridLayout>
-
-<style>
-  /* 透明模式下使用半透明背景 */
-  :global(body.wallpaper-transparent .usage-info-box) {
-    background-color: rgba(var(--primary-rgb, 70, 130, 180), 0.15) !important;
-  }
-
-  :global(:root.dark body.wallpaper-transparent .usage-info-box) {
-    background-color: oklch(from var(--primary) l c h / 0.15) !important;
-  }
-</style>
-
-<style is:global>
-  .sponsor-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 0.75rem;
-  }
-</style>
-

@@ -27,7 +27,12 @@ import { url } from "@/utils/url-utils";
 <!-- 引入消息框组件 -->
 <MessageBox />
 
-<script is:inline define:vars={{ spineModelConfig, modelPath: url(spineModelConfig.model.path), atlasPath: url(spineModelConfig.model.path.replace(".json", ".atlas")), cssPath: url("/pio/static/spine-player.min.css"), jsPath: url("/pio/static/spine-player.min.js") }}>
+{/* data-swup-ignore-script：本组件在 Swup 容器之外常驻，而 SwupScriptsPlugin 的扫描范围是
+    整个 document（不只是容器内），不加这个属性的话每次导航都会把整段重新执行一遍 ——
+    下面第 409 行的 window.__spineAbortController 会被无守卫地换成新的，
+    旧的 resize / popstate 监听从此再也 abort 不到，按访问次数累积。
+    同为容器外常驻内联脚本的 Live2DWidget / MusicManager 都带着这个属性 */}
+<script is:inline data-swup-ignore-script define:vars={{ spineModelConfig, modelPath: url(spineModelConfig.model.path), atlasPath: url(spineModelConfig.model.path.replace(".json", ".atlas")), cssPath: url("/pio/static/spine-player.min.css"), jsPath: url("/pio/static/spine-player.min.js") }}>
   // 动态加载 Spine CSS（带本地备用）
   function loadSpineCSS() {
     if (!spineModelConfig.enable) return;
@@ -44,8 +49,6 @@ import { url } from "@/utils/url-utils";
 
     // 监听加载失败事件，自动回退到本地文件
     cdnLink.onerror = function () {
-      console.warn("⚠️ Spine CSS CDN failed, trying local fallback...");
-
       // 移除失败的 CDN link
       if (cdnLink.parentNode) {
         cdnLink.parentNode.removeChild(cdnLink);
@@ -56,7 +59,7 @@ import { url } from "@/utils/url-utils";
       localLink.rel = "stylesheet";
       localLink.href = cssPath;
       localLink.onerror = function () {
-        console.error("❌ Failed to load Spine CSS");
+        // Failed to load Spine CSS
       };
 
       document.head.appendChild(localLink);
@@ -104,11 +107,21 @@ import { url } from "@/utils/url-utils";
 
   // 清理函数
   function cleanupSpineModel() {
-    console.log("🧹 Cleaning up existing Spine model...");
-
     // 清理消息显示（使用公共组件）
     if (window.clearModelMessage) {
       window.clearModelMessage();
+    }
+
+    // 清理待机动画定时器
+    if (window.__spineIdleIntervalId) {
+      clearInterval(window.__spineIdleIntervalId);
+      window.__spineIdleIntervalId = null;
+    }
+
+    // 移除事件监听器
+    if (window.__spineAbortController) {
+      window.__spineAbortController.abort();
+      window.__spineAbortController = null;
     }
 
     // 清理现有的播放器实例
@@ -118,7 +131,7 @@ import { url } from "@/utils/url-utils";
           window.spinePlayerInstance.dispose();
         }
       } catch (e) {
-        console.warn("Error disposing spine player:", e);
+        // Error disposing spine player
       }
       window.spinePlayerInstance = null;
     }
@@ -141,7 +154,6 @@ import { url } from "@/utils/url-utils";
       spineModelConfig.responsive.hideOnMobile &&
       window.innerWidth <= spineModelConfig.responsive.mobileBreakpoint
     ) {
-      console.log("📱 Mobile device detected, skipping Spine model initialization");
       const container = document.getElementById("spine-model-container");
       if (container) container.style.display = "none";
       return;
@@ -149,11 +161,8 @@ import { url } from "@/utils/url-utils";
 
     // 检查是否已经初始化
     if (window.spineModelInitialized) {
-      console.log("⏭️ Spine model already initialized, skipping...");
       return;
     }
-
-    console.log("🎯 Initializing Spine Model...");
 
     // 先清理可能存在的旧实例
     cleanupSpineModel();
@@ -165,27 +174,21 @@ import { url } from "@/utils/url-utils";
     const loadSpineRuntime = () => {
       return new Promise((resolve, reject) => {
         if (typeof window.spine !== "undefined") {
-          console.log("✅ Spine runtime already loaded");
           resolve();
           return;
         }
 
-        console.log("📦 Loading Spine runtime...");
         const script = document.createElement("script");
         script.src =
           "https://unpkg.com/@esotericsoftware/spine-player@4.2.*/dist/iife/spine-player.min.js";
         script.onload = () => {
-          console.log("✅ Spine runtime loaded from CDN");
           resolve();
         };
         script.onerror = (_error) => {
-          console.warn("⚠️ CDN failed, trying local fallback...");
-
-          // 尝试本地回退
+          // CDN failed, trying local fallback
           const fallbackScript = document.createElement("script");
           fallbackScript.src = jsPath;
           fallbackScript.onload = () => {
-            console.log("✅ Spine runtime loaded from local fallback");
             resolve();
           };
           fallbackScript.onerror = () => {
@@ -206,7 +209,6 @@ import { url } from "@/utils/url-utils";
         const check = () => {
           attempts++;
           if (typeof window.spine !== "undefined" && window.spine.SpinePlayer) {
-            console.log("✅ Spine runtime loaded");
             resolve();
           } else if (attempts >= maxAttempts) {
             reject(new Error("Spine runtime loading timeout"));
@@ -238,8 +240,6 @@ import { url } from "@/utils/url-utils";
         alpha: true,
         premultipliedAlpha: false,
         success: (player) => {
-          console.log("🎉 Spine model loaded successfully!");
-
           // 保存播放器实例引用
           window.spinePlayerInstance = player;
 
@@ -284,7 +284,6 @@ import { url } from "@/utils/url-utils";
               player.setAnimation(name, loop);
               return true;
             } catch (e) {
-              console.warn(`Failed to play animation: ${name}`, e);
               return false;
             }
           };
@@ -299,10 +298,7 @@ import { url } from "@/utils/url-utils";
             (name) => !availableAnimations.has(name)
           );
           if (missingClickAnims.length > 0) {
-            console.warn(
-              "Spine click animations not found in model:",
-              missingClickAnims
-            );
+            // Some click animations not found in model
           }
 
           // 初始化完成后设置默认姿态
@@ -317,7 +313,7 @@ import { url } from "@/utils/url-utils";
                   0;
                 player.skeleton.updateWorldTransform(physicsMode);
               } catch (e) {
-                console.warn("Error positioning skeleton:", e);
+                // Error positioning skeleton
               }
             }
           }, 500);
@@ -371,7 +367,7 @@ import { url } from "@/utils/url-utils";
 
               // 设置待机动画循环（仅在至少两个有效待机动画时启用）
               if (validIdleAnims.length > 1) {
-                setInterval(() => {
+                window.__spineIdleIntervalId = setInterval(() => {
                   const randomIdle = pickRandom(validIdleAnims);
                   safeSetAnimation(randomIdle, true);
                 }, spineModelConfig.interactive.idleInterval);
@@ -379,10 +375,8 @@ import { url } from "@/utils/url-utils";
             }
           }
 
-          console.log("✅ Spine model setup complete!");
         },
         error: (_player, reason) => {
-          console.error("❌ Spine model loading error:", reason);
 
           const errorDiv = document.getElementById("spine-error");
           if (errorDiv) {
@@ -400,8 +394,6 @@ import { url } from "@/utils/url-utils";
         },
       });
     } catch (error) {
-      console.error("Spine model initialization error:", error);
-
       // 重置初始化标志，允许重试
       window.spineModelInitialized = false;
 
@@ -418,32 +410,35 @@ import { url } from "@/utils/url-utils";
     }
   }
 
-  // 监听页面卸载事件，清理资源
-  window.addEventListener("beforeunload", cleanupSpineModel);
+  // 统一管理事件监听器
+  window.__spineAbortController = new AbortController();
+  const spineSignal = window.__spineAbortController.signal;
 
-  // 监听 Swup 页面切换事件（如果使用了 Swup）
-  if (typeof window.swup !== "undefined" && window.swup.hooks) {
-    window.swup.hooks.on("content:replace", () => {
-      // 只更新响应式显示，不重新创建模型
-      setTimeout(() => {
-        updateResponsiveDisplay();
-      }, 100);
-    });
-  }
+  // 监听页面卸载事件，清理资源
+  window.addEventListener("beforeunload", cleanupSpineModel, { signal: spineSignal });
+
+  // 导航后只更新响应式显示，不重新创建模型。
+  // 本脚本是 is:inline，取不到 @/utils/swup-lifecycle 的导出，所以直接听
+  // @swup/astro 桥接出来的 astro:after-swap（等价于 swup 的 content:replace）——
+  // 原先是自己去查 window.swup.hooks 注册钩子，但没有任何就绪兜底：
+  // 本脚本先于 swup 初始化执行时，那个钩子根本注册不上
+  document.addEventListener("astro:after-swap", () => {
+    setTimeout(updateResponsiveDisplay, 100);
+  }, { signal: spineSignal });
 
   // 监听 popstate 事件（浏览器前进后退）
   window.addEventListener("popstate", () => {
     setTimeout(() => {
       updateResponsiveDisplay();
     }, 100);
-  });
+  }, { signal: spineSignal });
 
   // 监听窗口大小变化
-  window.addEventListener("resize", updateResponsiveDisplay);
+  window.addEventListener("resize", updateResponsiveDisplay, { signal: spineSignal });
 
   // 页面加载完成后初始化（只初始化一次）
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initSpineModel);
+    document.addEventListener("DOMContentLoaded", initSpineModel, { signal: spineSignal });
   } else {
     initSpineModel();
   }

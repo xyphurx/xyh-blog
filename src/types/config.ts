@@ -2,10 +2,6 @@ import type {
 	DARK_MODE,
 	LIGHT_MODE,
 	SYSTEM_MODE,
-	WALLPAPER_BANNER,
-	WALLPAPER_FULLSCREEN,
-	WALLPAPER_NONE,
-	WALLPAPER_OVERLAY,
 } from "../constants/constants";
 
 export type SiteConfig = {
@@ -14,6 +10,12 @@ export type SiteConfig = {
 	site_url: string;
 	description?: string; // 网站描述，用于生成 <meta name="description">
 	keywords?: string[]; // 站点关键词，用于生成 <meta name="keywords">
+
+	// 头像配置：owner=站长，bot=AI bot；支持 public 绝对路径与远程 URL
+	avatar: {
+		owner: string;
+		bot: string;
+	};
 
 	lang: "en" | "zh_CN" | "zh_TW" | "ja" | "ru";
 
@@ -25,14 +27,6 @@ export type SiteConfig = {
 
 	// 页面整体宽度（单位：rem）
 	pageWidth?: number;
-
-	// 卡片样式配置
-	card: {
-		// 是否开启卡片边框和阴影立体效果
-		border: boolean;
-		// 是否让卡片风格跟随主题色相
-		followTheme?: boolean;
-	};
 
 	// 字体配置
 	font: FontConfig;
@@ -55,6 +49,13 @@ export type SiteConfig = {
 	};
 
 	generateOgImages: boolean;
+	defaultOgImage: string;
+
+	// 页面加载动效配置
+	pageLoader: {
+		enabled: boolean; // 是否启用首页全屏加载动效（仅桌面端）
+	};
+
 	favicon: Array<{
 		src: string;
 		theme?: "light" | "dark";
@@ -70,41 +71,23 @@ export type SiteConfig = {
 		};
 		title?: string; // 导航栏标题，如果不设置则使用 title
 		widthFull?: boolean; // 导航栏是否占满屏幕宽度
-		menuAlign?: "left" | "center"; // 导航菜单对齐方式（仅桌面端菜单）
-		followTheme?: boolean; // 导航栏图标和标题是否跟随主题色
-		stickyNavbar?: boolean; // 导航栏是否固定在顶部始终可见
 	};
 
 	showLastModified: boolean; // 控制"上次编辑"卡片显示的开关
 	outdatedThreshold?: number; // 文章过期阈值（天数），超过此天数才显示"上次编辑"卡片
-	sharePoster?: boolean; // 是否显示分享海报按钮
+	postShare?: boolean; // 是否显示文章顶部的分享按钮行
 
 	// 页面开关配置
 	pages: {
 		friends: boolean; // 友链页面开关
 		sponsor: boolean; // 赞助页面开关
 		guestbook: boolean; // 留言板页面开关
-		bangumi: boolean;
 		gallery: boolean; // 相册页面开关
-	};
-
-	// 分类导航栏开关
-	categoryBar?: boolean;
-
-	// 文章列表布局配置
-	postListLayout: {
-		defaultMode: "list" | "grid"; // 默认布局模式：list=列表模式，grid=网格模式
-		mobileDefaultMode?: "list" | "grid"; // 移动端默认布局模式（视口宽度<780px时使用），不设置则跟随 defaultMode
-		showTags: boolean; // 是否在文章列表中显示标签
-		descriptionLines?: number; // 文章简介显示行数，0 表示不截断，默认 2
-		allowSwitch: boolean; // 是否允许用户切换布局
-		grid: {
-			// 网格布局配置，仅在 defaultMode 为 "grid" 或允许切换布局时生效
-			// 是否开启瀑布流布局
-			masonry: boolean;
-			// 网格模式卡片最小宽度(px)，浏览器根据容器宽度自动计算列数，默认 320
-			columnWidth?: number;
-		};
+		collections: boolean; // 收藏API页面开关
+		postList: boolean; // 文档页面开关（/list/ 文章列表）
+		archive: boolean; // 归档页面开关
+		about: boolean; // 关于页面开关
+		categories: boolean; // 图谱页面开关（/categories/，导航栏显示为「图谱」）
 	};
 
 	// 分页配置
@@ -118,7 +101,11 @@ export type SiteConfig = {
 		microsoftClarityId?: string; // Microsoft Clarity ID
 		umamiAnalytics?: {
 			websiteId?: string; // Umami Website ID
+			shareId?: string; // Umami 分享页 ID，用于客户端直接获取统计
 			scriptUrl?: string; // Umami JS地址，支持使用自建
+			pageviews?: {
+				enabled?: boolean; // 是否使用 Umami 在文章详情和列表中展示页面浏览量
+			};
 			trackOutboundLinks?: boolean; // 是否追踪出站链接点击事件，默认 true
 			collectWebVitals?: boolean; // 是否自动收集访客浏览器核心网页指标，默认 false
 			relpays?: {
@@ -137,6 +124,11 @@ export type SiteConfig = {
 			hashMode?: boolean; // 单页面应用统计（Vue/React 等），默认 false
 			screenRecord?: boolean; // 开启网站录屏功能，默认 true
 		};
+	};
+
+	// 归档统计配置
+	archiveStats?: {
+		annualPostGoal: number; // 年度文章目标
 	};
 
 	// 图片优化配置
@@ -163,6 +155,28 @@ export type SiteConfig = {
 	};
 };
 
+export type LlmsConfig = {
+	author: {
+		heading: string;
+		description: string;
+	};
+	machineEntrypoints: {
+		heading: string;
+		items: Array<{
+			label: string;
+			path: string;
+		}>;
+	};
+	featuredPosts: {
+		heading: string;
+		limit: number;
+	};
+	usage: {
+		heading: string;
+		description: string;
+	};
+};
+
 export type Favicon = {
 	src: string;
 	theme?: "light" | "dark";
@@ -178,6 +192,16 @@ export enum LinkPreset {
 	Guestbook = 5,
 	Bangumi = 6,
 	Gallery = 7,
+	Collections = 8,
+	Stats = 9,
+	Categories = 10,
+	Tags = 11,
+	PostList = 12,
+	ContactMe = 14,
+	QQGroup = 15,
+	NavPosts = 16,
+	NavMy = 17,
+	NavLinks = 19,
 }
 
 export type NavBarLink = {
@@ -185,30 +209,218 @@ export type NavBarLink = {
 	url: string;
 	external?: boolean;
 	icon?: string; // 菜单项图标
+	action?: string; // 可选：点击时触发的自定义事件名（不跳转页面）
+	activePathPrefixes?: string[]; // 额外激活路径前缀，用于聚合不直接对应菜单链接的页面
 	children?: (NavBarLink | LinkPreset)[]; // 支持子菜单，可以是NavBarLink或LinkPreset
 };
 
-export enum NavBarSearchMethod {
-	PageFind = 0,
-}
-
-export type NavBarSearchConfig = {
-	method: NavBarSearchMethod;
+export type PersonalSite = {
+	name: string; // 站点名称
+	url: string; // 站点地址（外链原样使用，不走 url()）
+	icon?: string; // 站点图标 URL，缺位或加载失败时回退站点名首字符
 };
 
 export type NavBarConfig = {
 	links: (NavBarLink | LinkPreset)[];
+	// Logo 资料卡底部站点面板里展开的站点列表
+	personalSites: PersonalSite[];
 };
 
-export type ProfileConfig = {
-	avatar?: string;
+export type HomeBlindsSceneItem = {
+	/** 明信片左下角的标题，显示在完整日期上方 */
+	title: string;
+	/** 明信片底部的介绍文案 */
+	description: string;
+	image: string;
+	alt: string;
+	/** 标题下方的完整日期，如 "2026 / 03 / 14"；留空则只显示标题 */
+	date?: string;
+};
+
+/** 第一幕两侧时间轴的一条记录：标签 + 年份，按顺序在左右边缘轮询显示 */
+export type HomeBlindsTimelineItem = {
+	/** 标签（项目名 / 阶段名） */
+	label: string;
+	/** 年份，原样显示，可自行带 @ 前缀 */
+	year: string;
+};
+
+/** 左右两侧各显示一段文字，例如「以 / 及」「AI / 绘图」 */
+export type HomeBlindsSideText = {
+	left: string;
+	right: string;
+};
+
+/** 单个技术栈的图标与胶囊主色 */
+export type HomeBlindsSkill = {
+	icon: string;
+	color: string;
+};
+
+/** 图片附近的批注气泡位置与文案 */
+export type HomeBlindsAsideItem = {
+	text: string;
+	side: "top-left" | "bottom-left" | "right";
+};
+
+/**
+ * 第一幕技术陈述：一段介绍个人技术站的正文。
+ * 用 `{JAVA}` 这样的花括号标记高亮词，标记内文字会以主题色显示；
+ * 正文中的普通词随滚动逐个消失，剩下的技术栈词再飞向中央列表。
+ */
+export type HomeBlindsIntroConfig = {
+	/** 陈述正文。`{...}` 内为高亮技术栈，同时作为中央列表的条目 */
+	text: string;
+	/** 技术栈图标与胶囊主色，键名与正文高亮词一致 */
+	skills: Record<string, HomeBlindsSkill>;
+	/** 图片垂直展开时左上角的「以」和右下角的「及」 */
+	also: HomeBlindsSideText;
+	/** 图片放大后贴着图片弹出的批注气泡，可配置三条 */
+	aside: HomeBlindsAsideItem[];
+};
+
+/**
+ * 留言墙的一条气泡：每轮不放回，weight 越大越优先出场，缺省为 1。
+ * 气泡只出文字，不带图。
+ */
+export type HomeBlindsBubbleMessage = {
+	/** 气泡文字 */
+	text: string;
+	weight?: number;
+};
+
+/** 一条跑马灯胶带：斜着横贯影像层，文字沿着胶带循环滚动 */
+export type HomeBlindsMarqueeTape = {
+	/** 胶带上循环滚动的文字（会重复铺满整条胶带） */
+	text: string;
+	/** 倾斜角度（度，正值顺时针） */
+	angle: number;
+	/** 纵向落位（占影像层高度的百分比，指胶带中心线） */
+	top: number;
+	/** 横向落位（占影像层宽度的百分比，指胶带中心点） */
+	centerX: number;
+	/** 胶带厚度（px），文字大小随之等比缩放 */
+	thickness: number;
+	/** 基础滚动速度（px/s），恒定匀速，横滑时叠加加速 */
+	speed: number;
+};
+
+/** 背景跑马灯配置：胶带条数可自由增减 */
+export type HomeBlindsMarqueeConfig = {
+	tapes: HomeBlindsMarqueeTape[];
+};
+
+export type HomeBlindsConfig = {
+	/** 是否启用桌面端首页双层影像交互 */
+	enabled: boolean;
+	reveal: {
+		/** 背景图：第一幕从列表缝隙里展开的图片，也是首张明信片的照片 */
+		backgroundImage: string;
+		/** 第一幕技术陈述 */
+		intro: HomeBlindsIntroConfig;
+		/** 第一幕两侧时间轴，与正文配置分开维护 */
+		timeline: HomeBlindsTimelineItem[];
+	};
+	scenes: {
+		/** 横向影像层固定滚动距离，越小则横移越快 */
+		scrollDistance: number;
+		/** 背景跑马灯胶带：三条斜带各自匀速跑，文字写在每条里 */
+		marquee: HomeBlindsMarqueeConfig;
+		/** 影像层身后留言墙的气泡文案，可自由增减条数 */
+		bubbleMessages: HomeBlindsBubbleMessage[];
+		/** 从评论区捞一条真实留言混进气泡池（目前只有 Waline 支持） */
+		commentBubble: {
+			/** 是否开启。评论系统没开、或开的不是 Waline 时一次请求都不会发 */
+			enabled: boolean;
+			/** 捞回来的那条的权重，与写死的那些一起参与加权随机 */
+			weight: number;
+		};
+		/** 由揭示层背景合成的首幕文案（序幕） */
+		composite: Omit<HomeBlindsSceneItem, "image" | "alt"> & { alt: string };
+		/** 后续画面，运行时最多读取前 4 张 */
+		items: HomeBlindsSceneItem[];
+		/** 底部图片列表：限制单张尺寸、底边对齐；每张独立往返与拖拽，显示全部图片 */
+		standImages: string[];
+	};
+};
+
+/** 首页左下角角色的想法气泡：点击角色逐句弹出，末句后从头循环 */
+export type HeroDialogueConfig = {
+	/** 是否启用；关闭则不渲染角色与气泡 */
+	enabled?: boolean;
+	/** 气泡台词，按顺序弹出 */
+	lines: string[];
+};
+
+export type HeroMosaicConfig = {
+	rows: number;
+	columns: number;
+	seed: number;
+	scrub: number;
+	desktopScrollDistance: number;
+	/** 对话框完成后保留的固定滚动距离。 */
+	desktopDialogueTailDistance: number;
+	desktopMinViewports: number;
+	/** 第二层全部出现后继续固定 Hero 的时间线长度，用于交互驻留。 */
+	interactionHold: number;
+};
+
+export type HeroStickerConfig = {
+	image: string;
+	alt: string;
+	/** 按下与松开的音效，留空则不出声 */
+	sounds: {
+		press: string;
+		loosen: string;
+	};
+};
+
+export type HomeConfig = {
+	/** 资料卡横幅图；留空则用站长头像模糊放大兜底。支持 public 绝对路径与远程 URL */
+	avatarBanner?: string;
 	name: string;
-	bio?: string;
+	displayName?: string; // 首页展示名字（如 MmMing）
+	occupation?: string; // 职业/身份标签（如 后端开发 / 技术博主）
+	bio?: string | string[];
+	hero: {
+		mosaic: HeroMosaicConfig;
+		/** 第二屏「订阅与联系」的缩略态平台名，对应 links 中的 name。 */
+		contact?: { platform: string };
+		sticker: HeroStickerConfig;
+		/** 拼合完成后的照片态：居中微倾后左移，右侧介绍卡片 + 下方滑入叠加图 */
+		photo: {
+			/** 拼合照片态的主图；author 为右上角作者标牌，留空不显示 */
+			main: { image: string; author?: string };
+			/** 落位后从下方滑入、叠在照片下缘的第二张图；image 留空不显示 */
+			overlay?: { image: string; author?: string };
+			intro?: {
+				/** 站点方向 */
+				direction: string;
+				/** 个人爱好 */
+				hobby: string;
+				/** 站点 bio */
+				bio: string;
+			};
+		};
+		/** 左下角角色的想法气泡 */
+		dialogue?: HeroDialogueConfig;
+		/** 桌面照片态的玻璃雨珠与水花。 */
+		rain?: {
+			enabled?: boolean;
+			/** 雨量强度，0–1，默认 0.6（克制） */
+			intensity?: number;
+			/** 雨珠颜色（十六进制如 "#ffffff" 或 "r,g,b"）。留空则随主题自动取色（暗→白/亮→深灰） */
+			color?: string;
+		};
+	};
+	/** 桌面端首页揭示层与横向明信片层 */
+	homeBlinds: HomeBlindsConfig;
 	links: {
 		name: string;
 		url: string;
 		icon: string;
-		showName?: boolean;
+		/** 品牌色，用于首页「订阅与联系」的图标染色；留空则回退到主题强调色 */
+		color?: string;
 	}[];
 };
 
@@ -230,21 +442,12 @@ export type CommentConfig = {
 		region?: string;
 		lang?: string;
 		visitorCount?: boolean;
-		/**
-		 * Twikoo JS 文件地址，支持 CDN 链接
-		 * 国内推荐: https://registry.npmmirror.com/twikoo/1.7.9/files/dist/twikoo.min.js
-		 * 国际推荐: https://cdn.jsdelivr.net/npm/twikoo@1.7.9/dist/twikoo.min.js
-		 */
-		jsUrl?: string;
-		/**
-		 * Twikoo 自定义 CSS 文件地址，为空则不加载
-		 */
-		cssUrl?: string;
 	};
 	waline?: {
 		serverURL: string;
 		lang?: string;
 		emoji: string[];
+		imageUploadURL?: string;
 		login?: "enable" | "force" | "disable";
 		visitorCount?: boolean; // 是否统计访问量，true 启用访问量，false 关闭
 	};
@@ -288,31 +491,7 @@ export type LIGHT_DARK_MODE =
 	| typeof DARK_MODE
 	| typeof SYSTEM_MODE;
 
-export type WALLPAPER_MODE =
-	| typeof WALLPAPER_BANNER
-	| typeof WALLPAPER_FULLSCREEN
-	| typeof WALLPAPER_OVERLAY
-	| typeof WALLPAPER_NONE;
-
-export type BlogPostData = {
-	body: string;
-	title: string;
-	published: Date;
-	description: string;
-	tags: string[];
-	draft?: boolean;
-	image?: string;
-	category?: string;
-	pinned?: boolean;
-	prevTitle?: string;
-	prevSlug?: string;
-	nextTitle?: string;
-	nextSlug?: string;
-};
-
 export type ExpressiveCodeConfig = {
-	/** @deprecated 使用 darkTheme 和 lightTheme 代替 */
-	theme?: string;
 	/** 暗色主题名称（用于暗色模式） */
 	darkTheme: string;
 	/** 亮色主题名称（用于亮色模式） */
@@ -351,19 +530,30 @@ export type PlantUMLConfig = {
 	darkTheme: string;
 };
 
+export type AnnouncementItem = {
+	tag: string; // 类型标签，如「维护」「上新」
+	title: string; // 公告标题
+	content: string; // 公告正文
+	time: string; // 发布时间，如 "2025-06-10"
+	link?: string; // 可选跳转链接
+	sort: number; // 排序权重，越大越靠前
+};
+
 export type AnnouncementConfig = {
-	// enable属性已移除，现在通过sidebarLayoutConfig统一控制
 	title?: string; // 公告栏标题
-	content: string; // 公告栏内容
-	icon?: string; // 公告栏图标
-	type?: "info" | "warning" | "success" | "error"; // 公告类型
-	closable?: boolean; // 是否可关闭
-	link?: {
-		enable: boolean; // 是否启用链接
-		text: string; // 链接文字
-		url: string; // 链接地址
-		external?: boolean; // 是否外部链接
-	};
+	items: AnnouncementItem[]; // 公告列表
+};
+
+export type GuestbookAnnouncementItem = {
+	id: string;
+	title: string;
+	summary: string;
+	lead?: string;
+	rules: string[];
+};
+
+export type GuestbookConfig = {
+	announcements: GuestbookAnnouncementItem[];
 };
 
 // 单个字体配置
@@ -394,9 +584,30 @@ export type FontConfig = {
 	preload?: boolean; // 是否预加载字体文件以提高性能
 };
 
+export type FooterSocialLink = {
+	label: string; // 显示文字
+	href: string; // 链接（mailto:/tel: 等也支持）
+	icon: string; // 图标名
+};
+
+export type FooterBeianConfig = {
+	icp: string; // ICP 备案号，留空则不显示
+	police: string; // 公安网备号，留空则不显示
+	policeIcon: string; // 公安备案图标路径
+	icpUrl: string; // ICP 备案查询链接
+	policeUrl: string; // 公安备案查询链接
+};
+
+export type FooterPoweredByItem = {
+	label: string; // 前缀文字，如"框架""主题"
+	name: string; // 名称，如"Astro""Firefly"
+	href: string; // 链接
+};
+
 export type FooterConfig = {
-	enable: boolean; // 是否启用Footer HTML注入功能
-	customHtml?: string; // 自定义HTML内容，用于添加备案号等信息
+	socialLinks: FooterSocialLink[]; // 社交链接
+	beian: FooterBeianConfig; // 备案信息
+	poweredBy: FooterPoweredByItem[]; // Powered by 信息
 };
 
 export type CoverImageConfig = {
@@ -407,83 +618,6 @@ export type CoverImageConfig = {
 		fallback?: string; // API失败时的回退图片路径（相对于src目录或以/开头的public目录路径）
 		showLoading?: boolean; // 是否显示加载动画
 	};
-};
-
-// 组件配置类型定义
-export type WidgetComponentType =
-	| "profile"
-	| "announcement"
-	| "categories"
-	| "tags"
-	| "sidebarToc"
-	| "advertisement"
-	| "stats"
-	| "calendar"
-	| "music";
-
-export type WidgetComponentConfig = {
-	type: WidgetComponentType; // 组件类型
-	enable: boolean; // 是否启用该组件
-	position: "top" | "sticky"; // 组件位置：top=固定在顶部，sticky=粘性定位（可滚动）
-	configId?: string; // 配置ID，用于广告组件指定使用哪个配置
-	showOnPostPage?: boolean; // 是否在文章详情页显示
-	showOnNonPostPage?: boolean; // 是否在非文章详情页显示
-	responsive?: {
-		hidden?: ("mobile" | "tablet" | "desktop")[]; // 在指定设备上隐藏
-		collapseThreshold?: number; // 折叠阈值
-	};
-	customProps?: Record<string, unknown>; // 自定义属性，用于扩展组件功能
-};
-
-export type MobileBottomComponentConfig = {
-	type: WidgetComponentType; // 组件类型
-	enable: boolean; // 是否启用该组件
-	configId?: string; // 配置ID，用于广告组件指定使用哪个配置
-	showOnPostPage?: boolean; // 是否在文章详情页显示
-	showOnNonPostPage?: boolean; // 是否在非文章详情页显示
-	responsive?: {
-		hidden?: ("mobile" | "tablet" | "desktop")[]; // 在指定设备上隐藏
-		collapseThreshold?: number; // 折叠阈值
-	};
-	customProps?: Record<string, unknown>; // 自定义属性，用于扩展组件功能
-};
-
-export type SidebarLayoutConfig = {
-	enable: boolean; // 是否启用侧边栏
-	position: "left" | "right" | "both"; // 侧边栏位置：左侧、右侧或双侧
-	tabletSidebar?: "left" | "right"; // 平板端(769-1279px)显示哪侧侧边栏，仅position为both时生效，默认left
-	showBothSidebarsOnPostPage?: boolean; // 当position为left或right时，是否在文章详情页显示双侧边栏
-	leftComponents: WidgetComponentConfig[]; // 左侧边栏组件配置列表
-	rightComponents: WidgetComponentConfig[]; // 右侧边栏组件配置列表
-	mobileBottomComponents: MobileBottomComponentConfig[]; // 移动端底部组件配置列表（<768px显示）
-};
-
-export type SakuraConfig = {
-	enable: boolean; // 是否启用樱花特效
-	switchable?: boolean; // 是否允许用户在设置中切换樱花特效
-	sakuraNum: number; // 樱花数量，默认21
-	limitTimes: number; // 樱花越界限制次数，-1为无限循环
-	size: {
-		min: number; // 樱花最小尺寸倍数
-		max: number; // 樱花最大尺寸倍数
-	};
-	opacity: {
-		min: number; // 樱花最小不透明度
-		max: number; // 樱花最大不透明度
-	};
-	speed: {
-		horizontal: {
-			min: number; // 水平移动速度最小值
-			max: number; // 水平移动速度最大值
-		};
-		vertical: {
-			min: number; // 垂直移动速度最小值
-			max: number; // 垂直移动速度最大值
-		};
-		rotation: number; // 旋转速度
-		fadeSpeed: number; // 消失速度，不应大于最小不透明度
-	};
-	zIndex: number; // 层级，确保樱花在合适的层级显示
 };
 
 // Spine 看板娘配置
@@ -520,176 +654,57 @@ export type SpineModelConfig = {
 	opacity?: number; // 透明度，0-1，默认1.0
 };
 
-// Live2D 看板娘配置 (使用 l2d-widget)
-export type Live2DWidgetConfig = {
+// Live2D 看板娘配置
+export type Live2DModelConfig = {
 	enable: boolean; // 是否启用 Live2D 看板娘
-	model:
-		| { path: string; volume?: number; scale?: number; x?: number; y?: number }
-		| {
-				path: string;
-				volume?: number;
-				scale?: number;
-				x?: number;
-				y?: number;
-		  }[]; // 模型配置，支持单个或多个模型
-	position?: "bottom-left" | "bottom-right"; // 显示位置，默认 "bottom-left"
-	size?: number | { width: number; height: number }; // 画布尺寸（px），默认 300
-	primaryColor?: string; // 主题色，用于菜单、状态条等 UI 元素
-	transitionDuration?: number; // 入场/退场动画时长（ms），默认 1500
-	transitionType?: "slide" | "fade"; // 入场/退场动画类型，默认 "slide"
-	menus?: {
-		items?: { icon?: string; label: string; action: string }[]; // 完全替换默认菜单项
-		extraItems?: { icon?: string; label: string; action: string }[]; // 追加到默认菜单末尾
-		align?: "left" | "right"; // 菜单对齐方式，默认 "right"
+	defaultVisible?: boolean; // 首次访问时是否默认显示并加载模型，默认true
+	model: {
+		path: string; // 模型文件夹路径或model3.json文件路径
 	};
-	tips?: {
-		enable?: boolean; // 气泡开关，默认 true
-		welcomeMessage?: string[]; // 欢迎语
-		messages?: string[]; // 循环提示内容
-		duration?: number; // 每条提示展示时长（ms），默认 3000
-		interval?: number; // 提示循环间隔（ms），默认 5000
-		offset?: { x?: number; y?: number }; // 位置偏移量（px）
-		typing?: {
-			param?: string; // 嘴型参数名
-			speed?: number; // 打字速度（ms/字），默认 100
-			minValue?: number; // 嘴型开合最小值（0-1），默认 0.5
-			maxValue?: number; // 嘴型开合最大值（0-1），默认 1
-		};
+	position?: {
+		corner?: "bottom-left" | "bottom-right" | "top-left" | "top-right"; // 显示位置，默认bottom-right
+		offsetX?: number; // 水平偏移量，默认20px
+		offsetY?: number; // 垂直偏移量，默认20px
 	};
-	responsive?: {
-		hideOnMobile?: boolean; // 是否在移动端隐藏
-		mobileBreakpoint?: number; // 移动端断点，默认 768
+	size?: {
+		width?: number; // 容器宽度，默认280px
+		height?: number; // 容器高度，默认250px
 	};
-};
-
-export type BackgroundWallpaperConfig = {
-	mode: "banner" | "fullscreen" | "overlay" | "none"; // 壁纸模式：banner横幅模式、fullscreen全屏壁纸、overlay全屏透明覆盖模式或none纯色背景
-	switchable?: boolean; // 是否允许用户通过导航栏切换壁纸模式，默认true
-	src:
-		| string
-		| string[]
-		| {
-				desktop?: string | string[];
-				mobile?: string | string[];
-		  }; // 支持单个图片、图片数组或分别设置桌面端和移动端图片
-
-	// 横幅壁纸和全屏壁纸共享配置
-	common?: {
-		dimOpacity?: number; // 横幅文字遮罩暗度，0-1之间，值越大越暗，默认0.15
-		homeText?: {
-			enable: boolean; // 是否在首页显示自定义文字（全局开关）
-			switchable?: boolean; // 是否允许用户通过控制面板切换横幅标题显示
-			title?: string; // 主标题
-			subtitle?: string | string[]; // 副标题，支持单个字符串或字符串数组
-			titleSize?: string; // 主标题字体大小，如 "3.5rem"
-			subtitleSize?: string; // 副标题字体大小，如 "1.5rem"
-			typewriter?: {
-				enable: boolean; // 是否启用打字机效果
-				speed: number; // 打字速度（毫秒）
-				deleteSpeed: number; // 删除速度（毫秒）
-				pauseTime: number; // 完整显示后的暂停时间（毫秒）
-			};
-		};
-		navbar?: {
-			transparentMode?: "semi" | "full" | "semifull"; // 导航栏透明模式
-			enableBlur?: boolean; // 是否开启毛玻璃模糊效果
-			blur?: number; // 毛玻璃模糊度
-		};
-		waves?: {
-			enable:
-				| boolean
-				| {
-						desktop: boolean; // 桌面端是否启用水波纹动画效果
-						mobile: boolean; // 移动端是否启用水波纹动画效果
-				  }; // 是否启用水波纹动画效果，支持布尔值或分别设置桌面端和移动端
-			switchable?: boolean; // 是否允许用户通过控制面板切换水波纹动画
-		};
-		// 渐变过渡效果配置，当水波纹关闭时自动启用，提供壁纸底部到背景色的平滑过渡
-		gradient?: {
-			enable:
-				| boolean
-				| {
-						desktop: boolean; // 桌面端是否启用渐变过渡
-						mobile: boolean; // 移动端是否启用渐变过渡
-				  }; // 是否启用渐变过渡，支持布尔值或分别设置桌面端和移动端，默认true（水波纹关闭时自动生效）
-			height?: string; // 渐变高度，默认 "30vh"
-			switchable?: boolean; // 是否允许用户通过控制面板切换渐变过渡
-		};
+	resolution?: number; // 渲染分辨率倍率，默认使用 window.devicePixelRatio（上限2），值越大越清晰但越耗性能
+	interactive?: {
+		enabled?: boolean; // 是否启用交互功能，默认true
+		// motions 和 expressions 将从模型 JSON 文件中自动读取
+		clickMessages?: string[]; // 点击时随机显示的文字消息
+		messageDisplayTime?: number; // 文字显示时间（毫秒），默认3000
+		idleMotionGroup?: string; // 待机时循环播放的动作组，默认"Idle"
+		idleIntervalMin?: number; // 待机动作间隔下限（毫秒），默认15000
+		idleIntervalMax?: number; // 待机动作间隔上限（毫秒），默认30000
+		defaultMotionGroup?: string; // 面板未选择时的默认动作组，默认"TapShort"
+		/**
+		 * 鼠标划过模型时眼睛和头部跟随，默认true。
+		 * 关掉就完全不跟随 —— 这个库把「跟随」和「点击命中检测」都挂在
+		 * autoInteract 上，没法只关其中一个（unregisterInteraction 会在每帧
+		 * 渲染时被重新调用，关不住），所以关掉时命中检测也会一并停用。
+		 * 本模型没有 HitAreas，命中检测本来就无效，点击走的是 canvas 兜底。
+		 */
+		followCursor?: boolean;
 	};
-
-	// Banner模式特有配置
-	banner?: {
-		position?:
-			| "top"
-			| "center"
-			| "bottom"
-			| "top left"
-			| "top center"
-			| "top right"
-			| "center left"
-			| "center center"
-			| "center right"
-			| "bottom left"
-			| "bottom center"
-			| "bottom right"
-			| "left top"
-			| "left center"
-			| "left bottom"
-			| "right top"
-			| "right center"
-			| "right bottom"
-			| string; // 壁纸位置，支持CSS object-position的所有值，包括百分比和像素值
-		carousel?: {
-			enable: boolean; // 是否启用横幅图片轮播
-			interval?: number; // 轮播间隔时间，单位毫秒
-			switchable?: boolean; // 是否允许用户通过控制面板切换横幅轮播
-		};
+	/**
+	 * 运行时脚本来源。三个依赖都走第三方 CDN，留了覆盖入口方便换自建镜像；
+	 * pixi / pixi-live2d-display 是 npm 包，加载失败会自动回退到 unpkg。
+	 */
+	cdn?: {
+		cubismCore?: string; // Cubism 4 核心，官方只有 cubism.live2d.com 这一个源
+		pixi?: string; // pixi.js
+		live2dDisplay?: string; // pixi-live2d-display
+		scriptTimeout?: number; // 单个脚本超时（毫秒），默认10000
+		useNpmMirror?: boolean; // npm 包失败时回退 unpkg，默认true
 	};
-	// 全屏透明覆盖模式特有配置
-	overlay?: {
-		switchable?:
-			| boolean
-			| {
-					opacity?: boolean; // 是否允许用户在控制面板调整壁纸透明度
-					blur?: boolean; // 是否允许用户在控制面板调整背景模糊度
-					cardOpacity?: boolean; // 是否允许用户在控制面板调整卡片透明度
-			  }; // 透明模式参数是否可在控制面板调整，支持统一开关或分项开关
-		zIndex?: number; // 层级，确保壁纸在合适的层级显示
-		opacity?: number; // 壁纸透明度，0-1之间
-		blur?: number; // 背景模糊程度，单位px
-		cardOpacity?: number; // 卡片背景透明度，0-1之间
+	loadTimeout?: number; // 整体加载（脚本 + 模型）超时（毫秒），默认45000
+	author?: {
+		name: string; // 作者名字
+		url?: string; // 作者主页或视频链接
 	};
-	// 全屏壁纸模式特有配置
-	fullscreen?: {
-		position?: string; // 壁纸位置，支持CSS object-position的所有值
-	};
-};
-
-// 广告栏配置
-export type AdConfig = {
-	title?: string; // 广告栏标题
-	content?: string; // 广告栏文本内容
-	image?: {
-		src: string; // 图片地址
-		alt?: string; // 图片描述
-		link?: string; // 图片点击链接
-		external?: boolean; // 是否外部链接
-	};
-	link?: {
-		text: string; // 链接文本
-		url: string; // 链接地址
-		external?: boolean; // 是否外部链接
-	};
-	padding?: {
-		top?: string; // 上边距，如 "0", "1rem", "16px"
-		right?: string; // 右边距
-		bottom?: string; // 下边距
-		left?: string; // 左边距
-		all?: string; // 统一边距，会覆盖单独设置
-	};
-	closable?: boolean; // 是否可关闭
-	displayCount?: number; // 显示次数限制，-1为无限制
-	expireDate?: string; // 过期时间 (ISO 8601 格式)
 };
 
 // 友链配置
@@ -703,12 +718,34 @@ export type FriendLink = {
 	enabled: boolean; // 是否启用
 };
 
+export type FriendSiteInfo = {
+	name: string; // 站点名称
+	desc: string; // 站点描述
+	url: string; // 站点链接
+	avatar: string; // 头像链接
+	email: string; // 联系邮箱
+};
+
+export type FriendNote = {
+	title: string; // 注意事项标题
+	content: string; // 注意事项内容
+};
+
+export type FriendChatMessage = {
+	role: "cat" | "owner"; // cat=喵墩（左侧，AI bot 头像），owner=站长（右侧，站长头像）
+	name: string; // 气泡署名
+	text: string; // 气泡文字，打字机逐字显示
+};
+
 export type FriendsPageConfig = {
 	title?: string; // 页面标题，留空则使用 i18n 中的翻译
 	description?: string; // 页面描述，留空则使用 i18n 中的翻译
-	showCustomContent?: boolean; // 是否显示自定义内容（friends.mdx）
 	showComment?: boolean; // 是否显示评论区，默认 true
 	randomizeSort?: boolean; // 是否打乱排序，如果为 true，将忽略 weight，随机排序
+	applyLink?: string; // 友链申请链接，跳转到 GitHub Issue 等
+	siteInfo?: FriendSiteInfo; // 本站信息，用于复制展示
+	notes?: FriendNote[]; // 注意事项，用于申请区展示
+	chat?: FriendChatMessage[]; // 对话气泡文案，滚动到该区域时逐个弹出并打字机显示
 };
 
 // 音乐播放器配置
@@ -721,9 +758,6 @@ export type MusicPlayerConfig = {
 
 	// 播放模式：'list'=列表循环, 'one'=单曲循环, 'random'=随机播放
 	playMode?: "list" | "one" | "random";
-
-	// 是否显示歌词
-	showLyrics?: boolean;
 
 	// 是否在导航栏显示音乐播放器
 	showInNavbar?: boolean;
@@ -774,8 +808,9 @@ export type SponsorMethod = {
 // 赞助者列表项
 export type SponsorItem = {
 	name: string; // 赞助者名称，如果想显示匿名，可以直接设置为"匿名"或使用 i18n
-	amount?: string; // 赞助金额（可选）
+	amount?: string; // 赞助金额（可选），用于计算卡片进度条填充比例
 	date?: string; // 赞助日期（可选，ISO 格式）
+	method?: string; // 支付渠道名称（可选），如 "WeChat"、"Alipay"
 };
 
 // 赞助配置
@@ -786,12 +821,7 @@ export type SponsorConfig = {
 	methods: SponsorMethod[]; // 赞助方式列表
 	sponsors?: SponsorItem[]; // 赞助者列表（可选）
 	showSponsorsList?: boolean; // 是否显示赞助者列表，默认 true
-	showComment?: boolean; // 是否显示评论区，默认 false
-	showButtonInPost?: boolean; // 是否在文章详情页底部显示赞助按钮，默认 true
 };
-
-// 响应式图像布局类型
-export type ResponsiveImageLayout = "constrained" | "full-width" | "none";
 
 // 图像格式类型
 export type ImageFormat = "avif" | "webp" | "png" | "jpg" | "jpeg" | "gif";
@@ -805,12 +835,43 @@ export type GalleryAlbum = {
 	location?: string; // 拍摄地点
 	tags?: string[]; // 标签（用于首页筛选）
 	cover?: string; // 手动指定封面（可选，省略则自动取 cover.* 或第一张）
-	password?: string; // 加密密码（非空时启用加密）
-	passwordHint?: string; // 密码提示
 };
 
 // 相册配置
 export type GalleryConfig = {
 	albums: GalleryAlbum[];
 	columnWidth?: number; // 瀑布流最小列宽(px)，默认 240，浏览器根据容器宽度自动计算列数
+};
+
+// 收藏API单项
+export type CollectionApiItem = {
+	name: string; // API 名称
+	url: string; // API 链接地址
+	description: string; // API 描述
+	icon?: string; // 图标（Iconify 格式 或 外部图片 URL）
+	enabled: boolean; // 是否启用
+};
+
+// 收藏API分类分组
+export type CollectionApiGroup = {
+	category: string; // 分类名称
+	description?: string; // 分类简短说明，显示在标题下方，留空则不显示
+	items: CollectionApiItem[]; // 该分类下的 API 列表
+};
+
+// 收藏API配置
+export type CollectionsApiConfig = {
+	title?: string; // 页面标题，留空则使用 i18n 翻译
+	description?: string; // 页面描述，留空则使用 i18n 翻译
+	apis: CollectionApiGroup[]; // API 收藏列表，按 category 分组
+	categories?: string[]; // 自定义分类排序，留空则使用 apis 中的分组顺序
+};
+
+// ============= 日历配置 =============
+
+// 公历或农历的"月日"对（按年重复）
+export type SolarOrLunarDate = {
+	type: "solar" | "lunar";
+	month: number; // 1-12
+	day: number; // 1-31，农历下范围根据月不同
 };

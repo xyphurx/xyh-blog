@@ -5,10 +5,10 @@
  * 使用方法：node scripts/generate-icons.js
  */
 
-import { readFileSync, writeFileSync, readdirSync, statSync } from "fs";
-import { join, dirname } from "path";
+import { getIconData, iconToHTML, iconToSVG, replaceIDs } from "@iconify/utils";
+import { readdirSync, readFileSync, statSync, writeFileSync } from "fs";
+import { dirname, join } from "path";
 import { fileURLToPath } from "url";
-import { getIconData, iconToSVG, iconToHTML, replaceIDs } from "@iconify/utils";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = join(__dirname, "..");
@@ -17,11 +17,14 @@ const OUTPUT_FILE = join(SRC_DIR, "constants", "icons.ts");
 
 // 支持的图标集及其包名
 const ICON_SETS = {
+	andrsrxn: "@iconify-json/andrsrxn",
 	"material-symbols": "@iconify-json/material-symbols",
 	"fa7-solid": "@iconify-json/fa7-solid",
 	"fa7-brands": "@iconify-json/fa7-brands",
 	"fa7-regular": "@iconify-json/fa7-regular",
 	mdi: "@iconify-json/mdi",
+	mingcute: "@iconify-json/mingcute",
+	ri: "@iconify-json/ri",
 	"simple-icons": "@iconify-json/simple-icons",
 	"svg-spinners": "@iconify-json/svg-spinners",
 };
@@ -32,7 +35,7 @@ const iconSetCache = new Map();
 /**
  * 递归获取目录下所有文件
  */
-function getAllFiles(dir, extensions = [".svelte"]) {
+function getAllFiles(dir, extensions = [".svelte", ".astro", ".ts"]) {
 	const files = [];
 
 	function walk(currentDir) {
@@ -64,8 +67,14 @@ function extractIconNames(content) {
 
 	// 匹配各种图标使用模式
 	const patterns = [
-		// icon="xxx:yyy" 或 icon='xxx:yyy'
+		// icon="xxx:yyy" 或 icon='xxx:yyy' (HTML 属性)
 		/icon=["']([a-z0-9-]+:[a-z0-9-]+)["']/gi,
+		// <Icon name="xxx:yyy" /> 或 <Icon name='xxx:yyy' />
+		/<Icon\b[^>]*\sname=["']([a-z0-9-]+:[a-z0-9-]+)["']/gi,
+		// icon: "xxx:yyy" 或 icon: 'xxx:yyy' (JS/TS 对象属性)
+		/icon:\s*["']([a-z0-9-]+:[a-z0-9-]+)["']/gi,
+		// 条件表达式中的图标字符串，例如 condition ? "xxx:yyy" : "xxx:yyy"
+		/[?:]\s*["']((?:material-symbols|fa7-solid|fa7-brands|fa7-regular|mdi|mingcute|ri|simple-icons|svg-spinners):[a-z0-9-]+)["']/gi,
 		// icon={`xxx:yyy`}
 		/icon=\{[`"']([a-z0-9-]+:[a-z0-9-]+)[`"']\}/gi,
 		// getIconSvg("xxx:yyy") 或 getIconSvg('xxx:yyy')
@@ -100,7 +109,12 @@ async function loadIconSet(prefix) {
 
 	try {
 		// 动态导入图标集 JSON
-		const iconSetPath = join(ROOT_DIR, "node_modules", packageName, "icons.json");
+		const iconSetPath = join(
+			ROOT_DIR,
+			"node_modules",
+			packageName,
+			"icons.json",
+		);
 		const data = JSON.parse(readFileSync(iconSetPath, "utf-8"));
 		iconSetCache.set(prefix, data);
 		return data;
@@ -262,7 +276,12 @@ async function main() {
 	writeFileSync(OUTPUT_FILE, output, "utf-8");
 
 	console.log(`\n📝 已生成: ${OUTPUT_FILE}`);
-	console.log(`📦 文件大小: ${(Buffer.byteLength(output, "utf-8") / 1024).toFixed(2)} KB\n`);
+	console.log(
+		`📦 文件大小: ${(Buffer.byteLength(output, "utf-8") / 1024).toFixed(2)} KB\n`,
+	);
 }
 
-main().catch(console.error);
+main().catch((error) => {
+	console.error(error);
+	process.exitCode = 1;
+});

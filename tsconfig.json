@@ -6,6 +6,7 @@
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
     "jsxImportSource": "react",
+    "baseUrl": ".",
     "strictNullChecks": true,
     "allowJs": false,
     "declaration": true,
@@ -39,8 +40,9 @@
     }
   },
   "include": [
-    ".astro/types.d.ts",
-    "src/**/*"
+		".astro/types.d.ts",
+    "src/**/*",
+    "scripts/**/*.ts"
   ],
   "exclude": [
     "dist"

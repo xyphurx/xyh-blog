@@ -37,6 +37,14 @@ export function processCoverImageSync(
 	seed?: string,
 ): string {
 	if (!image || image === "") {
+		if (
+			randomCoverImage.enable &&
+			randomCoverImage.apis &&
+			randomCoverImage.apis.length > 0
+		) {
+			const hash = getSeedHash(seed);
+			return appendSeedParam(randomCoverImage.apis[0], hash);
+		}
 		return "";
 	}
 
@@ -59,7 +67,7 @@ export function processCoverImageSync(
 
 /**
  * 获取所有随机封面图API URL列表（带seed参数）
- * 用于客户端按顺序尝试，第一个成功即使用，全部失败则显示回退图片
+ * 用于客户端按顺序尝试，第一个成功即使用，全部失败则使用兜底图片
  * @param image - 文章frontmatter中的image字段值
  * @param seed - 用于生成唯一URL的种子（文章id或slug）
  */
@@ -67,7 +75,8 @@ export function getApiUrlList(
 	image: string | undefined,
 	seed?: string,
 ): string[] {
-	if (image !== "api" || !randomCoverImage.enable || !randomCoverImage.apis) {
+	const useApi = !image || image === "" || image === "api";
+	if (!useApi || !randomCoverImage.enable || !randomCoverImage.apis) {
 		return [];
 	}
 

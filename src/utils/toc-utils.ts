@@ -1,6 +1,6 @@
 /**
  * TOC (Table of Contents) 工具类
- * 用于 SidebarTOC 和 FloatingTOC 的共享逻辑
+ * 用于 SidebarTOC 和 FloatingDock 的共享逻辑
  */
 
 import I18nKey from "@/i18n/i18nKey";
@@ -19,9 +19,15 @@ export class TOCManager {
 	private minDepth = 10;
 	private maxLevel: number;
 	private scrollTimeout: number | null = null;
+	private activeUpdateFrame: number | null = null;
 	private contentId: string;
 	private indicatorId: string;
 	private scrollOffset: number;
+	private boundClickHandlers: Map<HTMLElement, (event: Event) => void> =
+		new Map();
+	private boundScrollHandler: (() => void) | null = null;
+	private boundMouseMoveHandler: ((e: MouseEvent) => void) | null = null;
+	private boundMouseLeaveHandler: (() => void) | null = null;
 
 	constructor(config: TOCConfig) {
 		this.contentId = config.contentId;
@@ -214,46 +220,37 @@ export class TOCManager {
 	}
 
 	/**
-	 * 获取可见的标题ID
+	 * 返回阅读线以上最近的一个目录标题，避免将同屏的多个标题同时标为活动项。
 	 */
-	private getVisibleHeadingIds(): string[] {
-		const headings = this.getAllHeadings();
-		const visibleHeadingIds: string[] = [];
+	private getActiveHeadingId(): string | null {
+		const tocHeadingIds = new Set(
+			this.tocItems
+				.map((item) => item.dataset.headingId)
+				.filter((id): id is string => Boolean(id)),
+		);
+		const headings = this.getAllHeadings().filter(
+			(heading) => heading.id && tocHeadingIds.has(heading.id),
+		);
+		if (headings.length === 0) return null;
 
-		headings.forEach((heading) => {
-			if (heading.id) {
-				const rect = heading.getBoundingClientRect();
-				const isVisible = rect.top < window.innerHeight && rect.bottom > 0;
+		const readingPosition = window.scrollY + this.scrollOffset;
+		let activeHeadingId = headings[0].id;
 
-				if (isVisible) {
-					visibleHeadingIds.push(heading.id);
-				}
-			}
-		});
-
-		// 如果没有可见标题，选择最接近屏幕顶部的标题
-		if (visibleHeadingIds.length === 0 && headings.length > 0) {
-			let closestHeading: string | null = null;
-			let minDistance = Number.POSITIVE_INFINITY;
-
-			headings.forEach((heading) => {
-				if (heading.id) {
-					const rect = heading.getBoundingClientRect();
-					const distance = Math.abs(rect.top);
-
-					if (distance < minDistance) {
-						minDistance = distance;
-						closestHeading = heading.id;
-					}
-				}
-			});
-
-			if (closestHeading) {
-				visibleHeadingIds.push(closestHeading);
-			}
+		for (const heading of headings) {
+			const headingTop = heading.getBoundingClientRect().top + window.scrollY;
+			if (headingTop > readingPosition) break;
+			activeHeadingId = heading.id;
 		}
 
-		return visibleHeadingIds;
+		return activeHeadingId;
+	}
+
+	private scheduleActiveStateUpdate(): void {
+		if (this.activeUpdateFrame !== null) return;
+		this.activeUpdateFrame = requestAnimationFrame(() => {
+			this.activeUpdateFrame = null;
+			this.updateActiveState();
+		});
 	}
 
 	/**
@@ -267,12 +264,12 @@ export class TOCManager {
 			item.classList.remove("visible");
 		});
 
-		const visibleHeadingIds = this.getVisibleHeadingIds();
+		const activeHeadingId = this.getActiveHeadingId();
 
-		// 找到对应的TOC项并添加活动状态
+		// 目录只保留一个活动项，避免同屏标题拉出过高的活动框。
 		const activeItems = this.tocItems.filter((item) => {
 			const headingId = item.dataset.headingId;
-			return headingId && visibleHeadingIds.includes(headingId);
+			return headingId === activeHeadingId;
 		});
 
 		// 添加活动状态
@@ -309,9 +306,64 @@ export class TOCManager {
 		const top = firstRect.top - contentRect.top;
 		const height = lastRect.bottom - firstRect.top;
 
-		indicator.style.top = `${top}px`;
+		indicator.style.transform = `translateY(${top}px)`;
 		indicator.style.height = `${height}px`;
 		indicator.style.opacity = "1";
+
+		// 绑定鼠标边缘检测（只绑定一次，监听父容器 toc-content）
+		if (!indicator.dataset.edgeBound) {
+			indicator.dataset.edgeBound = "1";
+			const EDGE_THRESHOLD = 0.28;
+
+			if (tocContent) {
+				let edgeRafId: number | null = null;
+				this.boundMouseMoveHandler = (e: MouseEvent) => {
+					if (indicator.style.opacity === "0") return;
+					if (edgeRafId !== null) return;
+					edgeRafId = requestAnimationFrame(() => {
+						edgeRafId = null;
+						const rect = indicator.getBoundingClientRect();
+						if (
+							e.clientX < rect.left ||
+							e.clientX > rect.right ||
+							e.clientY < rect.top ||
+							e.clientY > rect.bottom
+						) {
+							delete indicator.dataset.hoverEdge;
+							return;
+						}
+
+						const x = e.clientX - rect.left;
+						const y = e.clientY - rect.top;
+						const w = rect.width;
+						const h = rect.height;
+						const distTop = y / h;
+						const distBottom = (h - y) / h;
+						const distLeft = x / w;
+						const distRight = (w - x) / w;
+						const minDist = Math.min(distTop, distBottom, distLeft, distRight);
+
+						if (minDist > EDGE_THRESHOLD) {
+							delete indicator.dataset.hoverEdge;
+						} else if (minDist === distTop) {
+							indicator.dataset.hoverEdge = "top";
+						} else if (minDist === distBottom) {
+							indicator.dataset.hoverEdge = "bottom";
+						} else if (minDist === distLeft) {
+							indicator.dataset.hoverEdge = "left";
+						} else {
+							indicator.dataset.hoverEdge = "right";
+						}
+					});
+				};
+				tocContent.addEventListener("mousemove", this.boundMouseMoveHandler);
+
+				this.boundMouseLeaveHandler = () => {
+					delete indicator.dataset.hoverEdge;
+				};
+				tocContent.addEventListener("mouseleave", this.boundMouseLeaveHandler);
+			}
+		}
 
 		// 自动滚动到活动项
 		if (firstActive) {
@@ -398,7 +450,7 @@ export class TOCManager {
 
 		this.observer = new IntersectionObserver(
 			() => {
-				this.updateActiveState();
+				this.scheduleActiveStateUpdate();
 			},
 			{
 				rootMargin: "0px 0px 0px 0px",
@@ -411,15 +463,30 @@ export class TOCManager {
 				this.observer?.observe(heading);
 			}
 		});
+
+		this.boundScrollHandler = () => this.scheduleActiveStateUpdate();
+		window.addEventListener("scroll", this.boundScrollHandler, {
+			passive: true,
+		});
 	}
 
 	/**
 	 * 绑定点击事件
 	 */
 	public bindClickEvents(): void {
+		this.unbindClickEvents();
 		this.tocItems.forEach((item) => {
-			item.addEventListener("click", this.handleClick.bind(this));
+			const handler = this.handleClick.bind(this);
+			this.boundClickHandlers.set(item, handler);
+			item.addEventListener("click", handler);
 		});
+	}
+
+	public unbindClickEvents(): void {
+		this.boundClickHandlers.forEach((handler, item) => {
+			item.removeEventListener("click", handler);
+		});
+		this.boundClickHandlers.clear();
 	}
 
 	/**
@@ -434,6 +501,33 @@ export class TOCManager {
 			clearTimeout(this.scrollTimeout);
 			this.scrollTimeout = null;
 		}
+		if (this.activeUpdateFrame !== null) {
+			cancelAnimationFrame(this.activeUpdateFrame);
+			this.activeUpdateFrame = null;
+		}
+		if (this.boundScrollHandler) {
+			window.removeEventListener("scroll", this.boundScrollHandler);
+			this.boundScrollHandler = null;
+		}
+		this.unbindClickEvents();
+		const tocContent = document.getElementById(this.contentId);
+		if (tocContent) {
+			if (this.boundMouseMoveHandler) {
+				tocContent.removeEventListener("mousemove", this.boundMouseMoveHandler);
+				this.boundMouseMoveHandler = null;
+			}
+			if (this.boundMouseLeaveHandler) {
+				tocContent.removeEventListener(
+					"mouseleave",
+					this.boundMouseLeaveHandler,
+				);
+				this.boundMouseLeaveHandler = null;
+			}
+		}
+		const indicator = document.getElementById(this.indicatorId);
+		if (indicator) {
+			delete indicator.dataset.edgeBound;
+		}
 	}
 
 	/**
@@ -445,11 +539,4 @@ export class TOCManager {
 		this.setupObserver();
 		this.updateActiveState();
 	}
-}
-
-/**
- * 检查是否为文章页面
- */
-export function isPostPage(): boolean {
-	return window.location.pathname.includes("/posts/");
 }

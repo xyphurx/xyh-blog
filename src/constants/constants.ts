@@ -3,21 +3,8 @@ export const PAGE_SIZE = 8;
 export const LIGHT_MODE = "light",
 	DARK_MODE = "dark",
 	SYSTEM_MODE = "system";
-export const DEFAULT_THEME = LIGHT_MODE; // 仅作为向后兼容的默认值，实际使用 siteConfig.themeColor.defaultMode
-
-// Wallpaper modes
-export const WALLPAPER_BANNER = "banner",
-	WALLPAPER_FULLSCREEN = "fullscreen",
-	WALLPAPER_OVERLAY = "overlay",
-	WALLPAPER_NONE = "none";
-
-// Banner height unit: vh（轻简约细窄头图）
-export const BANNER_HEIGHT = 24;
-export const BANNER_HEIGHT_EXTEND = 8;
-export const BANNER_HEIGHT_HOME = BANNER_HEIGHT + BANNER_HEIGHT_EXTEND;
-
-// The height the main panel overlaps the banner, unit: rem
-export const MAIN_PANEL_OVERLAPS_BANNER_HEIGHT = 2.5;
+export type LIGHT_DARK_MODE = typeof LIGHT_MODE | typeof DARK_MODE;
+export const DEFAULT_THEME: LIGHT_DARK_MODE = LIGHT_MODE; // 仅作为向后兼容的默认值，实际使用 siteConfig.themeColor.defaultMode
 
 // Page width: rem
 export const PAGE_WIDTH = 100;

@@ -1,8 +1,12 @@
-import { url } from "@/utils/url-utils";
 /**
  * 导航工具函数
  * 提供统一的页面导航功能，支持 Swup 无刷新跳转
  */
+import {
+	isHomePage as isHomePageByPath,
+	isPostPage as isPostPageByPath,
+} from "@/utils/layout-utils";
+import { getSwup } from "@/utils/swup-lifecycle";
 
 /**
  * 导航到指定页面
@@ -28,7 +32,8 @@ export function navigateToPage(
 		url.startsWith("https://") ||
 		url.startsWith("//")
 	) {
-		window.open(url, "_blank");
+		const w = window.open(url, "_blank", "noopener,noreferrer");
+		if (w) w.opener = null;
 		return;
 	}
 
@@ -41,22 +46,19 @@ export function navigateToPage(
 		return;
 	}
 
-	// 检查 Swup 是否可用
-	if (typeof window !== "undefined" && window.swup) {
-		try {
-			// 使用 Swup 进行无刷新跳转
-			if (options?.replace) {
-				window.swup.navigate(url, { history: false });
-			} else {
-				window.swup.navigate(url);
-			}
-		} catch (error) {
-			console.error("Swup navigation failed:", error);
-			// 降级到普通跳转
-			fallbackNavigation(url, options);
-		}
-	} else {
-		// Swup 不可用时的降级处理
+	// Swup 尚未就绪（实例是 module 脚本异步挂上来的）时降级为整页跳转
+	const swup = getSwup();
+	if (!swup) {
+		fallbackNavigation(url, options);
+		return;
+	}
+
+	try {
+		// swup 4 的 history 只认 "push" / "replace"，传别的值会被静默忽略掉，
+		// 于是 replace 语义会退化成 push —— 这里必须给字符串
+		swup.navigate(url, options?.replace ? { history: "replace" } : undefined);
+	} catch (error) {
+		console.error("Swup navigation failed:", error);
 		fallbackNavigation(url, options);
 	}
 }
@@ -80,64 +82,6 @@ function fallbackNavigation(
 }
 
 /**
- * 检查 Swup 是否已准备就绪
- */
-export function isSwupReady(): boolean {
-	return typeof window !== "undefined" && !!window.swup;
-}
-
-/**
- * 等待 Swup 准备就绪
- * @param timeout 超时时间（毫秒）
- */
-export function waitForSwup(timeout = 5000): Promise<boolean> {
-	return new Promise((resolve) => {
-		if (isSwupReady()) {
-			resolve(true);
-			return;
-		}
-
-		let timeoutId: NodeJS.Timeout;
-
-		const checkSwup = () => {
-			if (isSwupReady()) {
-				clearTimeout(timeoutId);
-				document.removeEventListener("swup:enable", checkSwup);
-				resolve(true);
-			}
-		};
-
-		// 监听 Swup 启用事件
-		document.addEventListener("swup:enable", checkSwup);
-
-		// 设置超时
-		timeoutId = setTimeout(() => {
-			document.removeEventListener("swup:enable", checkSwup);
-			resolve(false);
-		}, timeout);
-	});
-}
-
-/**
- * 预加载页面
- * @param url 要预加载的页面URL
- */
-export function preloadPage(url: string): void {
-	if (!url || typeof url !== "string") {
-		return;
-	}
-
-	// 如果 Swup 可用，使用其预加载功能
-	if (isSwupReady() && window.swup.preload) {
-		try {
-			window.swup.preload(url);
-		} catch (error) {
-			console.warn("Failed to preload page:", error);
-		}
-	}
-}
-
-/**
  * 获取当前页面路径
  */
 export function getCurrentPath(): string {
@@ -148,26 +92,15 @@ export function getCurrentPath(): string {
  * 检查是否为首页
  */
 export function isHomePage(): boolean {
-	const path = getCurrentPath();
-	return path === url("/") || path === url("");
+	return isHomePageByPath(getCurrentPath());
 }
 
-/**
- * 检查是否为文章页面
- */
 export function isPostPage(): boolean {
-	const path = getCurrentPath();
-	return path.startsWith(url("/posts/"));
+	return isPostPageByPath(getCurrentPath());
 }
 
-/**
- * 检查两个路径是否相等
- */
-export function pathsEqual(path1: string, path2: string): boolean {
-	// 标准化路径（移除末尾斜杠）
-	const normalize = (path: string) => {
-		return path.endsWith("/") && path.length > 1 ? path.slice(0, -1) : path;
-	};
-
-	return normalize(path1) === normalize(path2);
+declare global {
+	interface Window {
+		navigateToPage: typeof navigateToPage;
+	}
 }

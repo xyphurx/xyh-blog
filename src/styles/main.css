@@ -1,12 +1,32 @@
 @import 'tailwindcss';
-@import './layout-styles.css';
-@import './navbar.css';
-@import './banner-title.css';
-@import './waves.css';
-@import './transition.css'; 
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+
+/* === 布局层 === */
+@import './transition.css';
 @import './custom-scrollbar.css';
-@import './mmz.css';
-@import './portal-hero.css';
+@import './layout/grid.css';
+@import './layout/navbar-new.css';
+@import './layout/nav-menu-panel.css';
+@import './layout/dropdown-menu.css';
+@import './layout/navbar-profile-card.css';
+
+/* === 组件层 === */
+/* 页面专属样式不在这里引入（guestbook-chat / about-* / pages/*.css / widgets/archive-stats.css），
+   由对应页面自行 import，Astro 会按页拆包，避免全体页面共享一个过大的渲染阻塞 CSS。 */
+@import './components/page-loader.css';
+@import './components/footer.css';
+@import './components/image-pixel-reveal.css';
+@import './components/floating-dock.css';
+@import './components/mobile-dock.css';
+@import './components/music-player.css';
+@import './components/privacy-modal.css';
+@import './components/live2d-widget.css';
+@import './components/model-message.css';
+@import './components/wiki-link-card.css';
+@import './components/external-link-tooltip.css';
+
+/* === 侧边栏组件层 === */
+@import './widgets/announcement.css';
 
 
 @plugin '@tailwindcss/typography';
@@ -21,6 +41,29 @@
     'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
+/* 列表卡片的表面层级与描边：与首页导览四卡同一套算法（home-data-layer.css 的
+   --guide-card-surface / --guide-card-border），拿前景色往底色或透明里混 ——
+   浅色下变深、深色下变亮，两个主题都得到与底色的分离感。
+   深色下 5% / 11% 实测正是 #181818 与 #222222。
+   只声明一份：引用的 --deep-text / --page-bg 由 :root.dark 覆盖，
+   自定义属性在同一元素上求值，切深色时这几个跟着翻。
+   注意别挪进 variables.styl —— Stylus 会把 color-mix() 整条丢掉。 */
+:root {
+  --card-surface: color-mix(in oklab, var(--deep-text) 5%, var(--page-bg));
+  --card-surface-hover: color-mix(in oklab, var(--deep-text) 11%, var(--page-bg));
+  --card-border: color-mix(in oklab, var(--deep-text) 14%, transparent);
+  --card-border-hover: color-mix(in oklab, var(--deep-text) 30%, transparent);
+
+  /* 撕纸毛边面板：feDisplacementMap 把矩形边缘推成凹凸纸口，链式 drop-shadow 的
+     第一层是撕口的极细亮边、后面才是纸的落影。手风琴与许可卡共用，
+     滤镜定义由 PaperDeckleDefs 在文章页渲染一份 */
+  --paper-deckle-rim: color-mix(in srgb, var(--deep-text) 22%, transparent);
+  --paper-deckle-filter: url("#paper-deckle")
+    drop-shadow(0 0 0.5px var(--paper-deckle-rim))
+    drop-shadow(0 1px 2px rgb(0 0 0 / 6%))
+    drop-shadow(0 2px 6px rgb(0 0 0 / 10%));
+}
+
 /* 自定义工具类 - Tailwind v4 使用 @utility 定义 */
 @utility expand-animation {
   position: relative;
@@ -32,7 +75,7 @@
     border-radius: inherit;
     scale: 0.85;
     z-index: -10;
-    transition: all 0.15s ease-out;
+    transition: background-color 0.15s ease-out, scale 0.15s ease-out;
   }
   &:hover::before {
     background-color: var(--btn-plain-bg-hover);
@@ -46,80 +89,49 @@
   }
 }
 
-/* 确保平滑滚动 */
+/* 跨页定位不使用平滑滚动，页内交互按需显式开启。 */
 html {
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
+    overflow-x: hidden;
 }
 
-/* 页面顶部渐变高光效果 */
-.top-gradient-highlight {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 180px;
-    background: linear-gradient(to bottom, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.3) 30%, rgba(255, 255, 255, 0.15) 60%, rgba(255, 255, 255, 0.05) 80%, transparent 100%);
-    pointer-events: none;
-    z-index: 20;
-    transition: all var(--duration-medium) var(--ease-standard);
-}
-
-/* 暗色主题下的渐变高光效果 */
-:root.dark .top-gradient-highlight {
-    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0.3) 30%, rgba(0, 0, 0, 0.15) 60%, rgba(0, 0, 0, 0.05) 80%, transparent 100%);
-}
+/* 极简模式：顶部高光禁用 */
+.top-gradient-highlight { display: none; }
 
 @layer components {
     /* View Transitions API 主题切换动画 */
-    /* 为整个文档根元素设置视图过渡 */
     ::view-transition-old(root),
     ::view-transition-new(root) {
-        animation-duration: 0.5s;
+        animation-duration: 0.35s;
         animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-        /* 使用混合模式使颜色过渡更平滑 */
         mix-blend-mode: normal;
     }
-    
-    /* 视图过渡组 - 使用交叉淡化效果 */
+
     ::view-transition-group(root) {
-        animation-duration: 0.5s;
+        animation-duration: 0.35s;
         animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     }
-    
-    /* 淡出旧视图 - 使用更平滑的曲线 */
+
     ::view-transition-old(root) {
         animation-name: theme-fade-out;
-        /* 确保背景色同步切换 */
         z-index: 2;
     }
-    
-    /* 淡入新视图 - 使用更平滑的曲线 */
+
     ::view-transition-new(root) {
         animation-name: theme-fade-in;
-        /* 确保新视图在上层 */
         z-index: 1;
     }
-    
-    /* 定义淡出动画 - 使用更平滑的缓动函数 */
+
     @keyframes theme-fade-out {
-        0% {
-            opacity: 1;
-        }
-        100% {
-            opacity: 0;
-        }
+        0% { opacity: 1; }
+        100% { opacity: 0; }
     }
-    
-    /* 定义淡入动画 - 从下层淡入 */
+
     @keyframes theme-fade-in {
-        0% {
-            opacity: 0;
-        }
-        100% {
-            opacity: 1;
-        }
+        0% { opacity: 0; }
+        100% { opacity: 1; }
     }
-    
+
     /* 确保边框和分隔线元素在主题切换时有更明确的过渡时长 */
     .transition,
     [class*="border"],
@@ -155,7 +167,9 @@ html {
     .is-theme-transitioning:not(.use-view-transition) .widget,
     .is-theme-transitioning:not(.use-view-transition) .widget *,
     .is-theme-transitioning:not(.use-view-transition) .dropdown-content,
-    .is-theme-transitioning:not(.use-view-transition) .dropdown-content * {
+    .is-theme-transitioning:not(.use-view-transition) .dropdown-content *,
+    .is-theme-transitioning:not(.use-view-transition) .dropdown-content-wrapper,
+    .is-theme-transitioning:not(.use-view-transition) .dropdown-content-wrapper * {
         transition: none !important;
         animation: none !important;
     }
@@ -176,22 +190,28 @@ html {
     }
     
     /* 导航栏主题切换保护 - 仅在非 View Transitions 模式下禁用过渡 */
-    .is-theme-transitioning:not(.use-view-transition) #navbar > div,
-    .is-theme-transitioning:not(.use-view-transition) #navbar[data-transparent-mode] > div,
-    .is-theme-transitioning:not(.use-view-transition) #navbar[data-transparent-mode].scrolled > div,
-    .is-theme-transitioning:not(.use-view-transition) body.wallpaper-transparent #navbar > div,
-    .is-theme-transitioning:not(.use-view-transition) body.wallpaper-transparent #navbar[data-transparent-mode] > div,
-    .is-theme-transitioning:not(.use-view-transition) body.wallpaper-transparent #navbar[data-transparent-mode].scrolled > div,
-    .is-theme-transitioning:not(.use-view-transition) #wallpaper-wrapper ~ * #navbar > div,
-    .is-theme-transitioning:not(.use-view-transition) #wallpaper-wrapper ~ * #navbar[data-transparent-mode] > div,
-    .is-theme-transitioning:not(.use-view-transition) body:has(#wallpaper-wrapper) #navbar > div,
-    .is-theme-transitioning:not(.use-view-transition) body:has(#wallpaper-wrapper) #navbar[data-transparent-mode] > div {
+    .is-theme-transitioning:not(.use-view-transition) #navbar > div {
         transition: none !important;
         backdrop-filter: none !important;
+    }
+
+    /* View Transition 模式下，页头跟随 root 截图同步淡化，仅禁用自身延迟过渡和玻璃阴影 */
+    .is-theme-transitioning.use-view-transition #top-row,
+    .is-theme-transitioning.use-view-transition #navbar-wrapper,
+    .is-theme-transitioning.use-view-transition #navbar,
+    .is-theme-transitioning.use-view-transition #navbar > div,
+    .is-theme-transitioning.use-view-transition .navbar-pill,
+    .is-theme-transitioning.use-view-transition .navbar-glass-layer {
+        transition: none !important;
+        animation: none !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
     }
     
     /* 导航栏相关浮动面板的过渡禁用 */
     .is-theme-transitioning .dropdown-content,
+    .is-theme-transitioning .dropdown-content-wrapper,
     .is-theme-transitioning .float-panel,
     .is-theme-transitioning #display-setting,
     .is-theme-transitioning #nav-menu-panel,
@@ -202,64 +222,173 @@ html {
         backdrop-filter: none !important;
     }
     
-    .card-base {
-        @apply rounded-(--radius-large) overflow-hidden bg-(--card-bg) transition-colors duration-150;
-    }
+    /* 极简风格：card-base 退化为透明无边框无阴影，保留类名兼容旧组件 */
+    .card-base,
     .card-base-transparent {
-        @apply rounded-(--radius-large) overflow-hidden bg-(--card-bg-transparent) transition-colors duration-150;
-    }
-
-    /* 开启边框和阴影效果时的样式 */
-    .enable-card-border .card-base {
-        @apply transition-all duration-300 border border-(--line-divider) shadow-xs;
-    }
-    .enable-card-border .card-base-transparent {
-        @apply transition-all duration-300 border border-(--line-divider) shadow-xs;
-    }
-
-    /* 导航栏样式适配 */
-    .enable-card-border #navbar > div:not(.absolute) {
-        @apply transition-all duration-300 border shadow-xs;
-        border-color: var(--line-divider) !important;
-    }
-
-    /* 壁纸模式切换期间禁止导航栏边框和阴影闪现 */
-    .is-wallpaper-transitioning #navbar > div {
-        border-color: transparent !important;
+        background-color: transparent !important;
+        border: 0 !important;
         box-shadow: none !important;
-        transition: none !important;
+        backdrop-filter: none !important;
+        border-radius: 0 !important;
+        overflow: visible;
     }
 
-    /* 壁纸模式切换期间禁止 #main-grid 的 transform 过渡动画，防止抖动 */
-    /* .is-wallpaper-transitioning #main-grid {
-        transition: none !important;
-    } */
-
-    /* 全屏壁纸模式下的半透明效果 */
-    .wallpaper-transparent .card-base {
-        background-color: var(--card-bg-transparent) !important;
+    .enable-card-border .card-base,
+    .enable-card-border .card-base-transparent {
+        background-color: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
     }
- 
+
+    .enable-card-border #navbar > div:not(.absolute) {
+        border: 0 !important;
+        box-shadow: none !important;
+    }
+
+    /* 极简区块容器：仅细线分隔，无填充色 */
+    .section {
+        @apply w-full;
+    }
+    .section + .section {
+        @apply mt-12 pt-12 border-t border-(--line-divider);
+    }
+    .section-label {
+        @apply text-xs uppercase tracking-[0.2em] text-(--content-meta) mb-6 font-mono;
+    }
+    .section-label::before { content: "[ "; }
+    .section-label::after  { content: " ]"; }
+
+    /* 描边按钮：仅细线，hover 反相填充 */
+    .btn-line {
+        @apply inline-flex items-center justify-center px-4 py-1.5 rounded-full
+               border border-(--line-divider) text-(--deep-text)
+               transition-colors duration-150
+               hover:border-(--deep-text) hover:bg-(--deep-text) hover:text-(--page-bg);
+    }
+    :root.dark .btn-line {
+        @apply text-white/85 hover:bg-white hover:text-black hover:border-white;
+    }
+
+    /* 右下浮动坞 */
+    .floating-dock {
+        position: fixed;
+        right: 1.25rem;
+        bottom: 1.25rem;
+        z-index: 60;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.75rem;
+        pointer-events: none;
+    }
+    .floating-dock > * { pointer-events: auto; }
+    .dock-btn {
+        /* 齿轮切换：图标转出、文字转进，移出时反向转回图标 */
+        --dock-btn-gear-time: 300ms;
+        --dock-btn-gear-motion: cubic-bezier(0.34, 1.56, 0.64, 1);
+        width: 3.125rem;
+        height: 3.125rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 1.25rem;
+        border: none;
+        background-color: var(--navbar-bg);
+        color: var(--deep-text);
+        overflow: hidden;
+        position: relative;
+        flex-shrink: 0;
+        cursor: pointer;
+    }
+    .dock-btn .dock-btn-icon {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition:
+            transform var(--dock-btn-gear-time) var(--dock-btn-gear-motion),
+            opacity 180ms ease-out;
+    }
+    .dock-btn .dock-btn-label {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+        letter-spacing: 0;
+        line-height: 1.2;
+        text-align: center;
+        padding: 0.125rem;
+        opacity: 0;
+        transform: rotate(-90deg) scale(0.7);
+        transition:
+            transform var(--dock-btn-gear-time) var(--dock-btn-gear-motion),
+            opacity 180ms ease-in;
+        pointer-events: none;
+        word-break: break-word;
+    }
+    .dock-btn:hover .dock-btn-icon,
+    .dock-btn:focus-visible .dock-btn-icon {
+        transform: rotate(90deg) scale(0.7);
+        opacity: 0;
+    }
+    .dock-btn:hover .dock-btn-label,
+    .dock-btn:focus-visible .dock-btn-label {
+        transform: rotate(0deg) scale(1);
+        opacity: 1;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .dock-btn .dock-btn-icon,
+        .dock-btn .dock-btn-label,
+        .dock-btn:hover .dock-btn-icon,
+        .dock-btn:hover .dock-btn-label {
+            transform: none;
+            transition: opacity 120ms linear;
+        }
+    }
+    .dock-drawer {
+        --dock-drawer-radius: 1rem;
+        position: fixed;
+        right: 5rem;
+        bottom: 1.25rem;
+        width: 22rem;
+        max-height: 70vh;
+        overflow: auto;
+        background: var(--page-bg);
+        border: 2px solid #000;
+        border-radius: var(--dock-drawer-radius);
+        padding: 1.25rem;
+        z-index: 60;
+        transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    :root.dark .dock-drawer {
+        border-color: #fff;
+    }
+    .dock-drawer.dock-drawer-closed {
+        opacity: 0;
+        transform: translateX(0.5rem);
+        pointer-events: none;
+    }
+    @media (max-width: 768px) {
+        .dock-drawer {
+            right: 0;
+            left: 0;
+            bottom: 0;
+            width: auto;
+            max-height: 80vh;
+            border-left: 0;
+            border-right: 0;
+            border-bottom: 0;
+            border-top-width: 2px;
+            border-radius: var(--dock-drawer-radius) var(--dock-drawer-radius) 0 0;
+        }
+    }
     
-    .wallpaper-transparent #navbar > div {
-        background-color: var(--card-bg-transparent) !important;
-    }
-
-    /* Overlay 模式下，滚动后提高导航栏背景模糊度，增强与正文区分 */
-    .wallpaper-transparent #navbar.navbar-sticky-shadow > div {
-        backdrop-filter: blur(20px) !important;
-     
-    }
-
-    :root.dark .wallpaper-transparent #navbar.navbar-sticky-shadow > div {
-        backdrop-filter: blur(20px) !important;
-    }
-    
-    .wallpaper-transparent .btn-card {
-        background-color: var(--card-bg-transparent) !important;
-    }
-    
-    h1, h2, h3, h4, h5, h6, p, a, span, li, ul, ol, blockquote, code, pre, table, th, td, strong {
+    h1, h2, h3, h4, h5, h6, p, a, li, blockquote {
         @apply transition-colors duration-150;
     }
     .card-shadow {
@@ -272,7 +401,7 @@ html {
         @apply transition-colors duration-150 rounded-md p-1.5 -m-1.5 expand-animation;
     }
     .float-panel {
-        @apply top-21 rounded-(--radius-large) overflow-hidden bg-(--card-bg) transition-colors duration-150 shadow-xl border border-black/5 dark:border-white/10
+        @apply top-21 overflow-hidden bg-(--float-panel-bg) transition-colors duration-150 border border-(--line-divider)
     }
     .float-panel-closed {
         @apply -translate-y-1 opacity-0 pointer-events-none
@@ -319,10 +448,6 @@ html {
         @apply opacity-0 pointer-events-none
     }
 
-    /* #toc-inner-wrapper {
-        mask-image: linear-gradient(to bottom, transparent 0%, black 2rem, black calc(100% - 2rem), transparent 100%);
-    } */
-
     .hide-scrollbar {
         scrollbar-width: none;
         -ms-overflow-style: none;
@@ -353,7 +478,7 @@ html {
     }
 
     .dropdown-menu {
-        @apply absolute top-full left-0 pt-2 opacity-0 invisible pointer-events-none transition-all duration-200 ease-out transform translate-y-[-8px] z-50;
+        @apply absolute top-full left-0 pt-5 opacity-0 invisible pointer-events-none transition-all duration-200 ease-out transform translate-y-[-8px] z-50;
     }
 
     .dropdown-container:hover .dropdown-menu,
@@ -366,20 +491,24 @@ html {
         @apply rotate-180;
     }
 
-    .dropdown-content {
-        @apply bg-(--card-bg) rounded-(--radius-large) shadow-xl border border-black/5 dark:border-white/10 py-2 min-w-48;
+    .dropdown-content,
+    .dropdown-content-wrapper {
+        @apply border py-2 min-w-48 rounded-xl;
+        /* 细灰色边框：基于 --deep-text 28% 混色，随主题自动适配 */
+        border-color: color-mix(in oklch, var(--deep-text) 28%, transparent);
+        background: color-mix(in oklch, var(--float-panel-bg) 92%, transparent);
     }
 
     .dropdown-item {
-        @apply flex items-center justify-between px-4 py-2.5 text-black/75 dark:text-white/75 hover:text-(--primary) hover:bg-(--btn-plain-bg-hover) transition-colors duration-150 font-medium;
+        @apply flex items-center justify-between px-4 py-2.5 text-black/75 dark:text-white/75 hover:text-(--primary) transition-colors duration-150 font-medium;
+        border: 1.5px solid transparent;
+        border-radius: 0.75rem;
+        background-color: transparent;
     }
 
-    .dropdown-item:first-child {
-        @apply rounded-t-[calc(var(--radius-large)-0.5rem)];
-    }
-
-    .dropdown-item:last-child {
-        @apply rounded-b-[calc(var(--radius-large)-0.5rem)];
+    /* 与导航栏无边框悬停高亮保持一致（navbar-hover-highlight 同款灰色背景） */
+    .dropdown-item:hover {
+        background-color: color-mix(in oklch, var(--deep-text) 8%, transparent);
     }
 
     /* 移动端菜单样式 */
@@ -454,7 +583,7 @@ html {
     left: calc(50% - 1px);
     border-left: 2px dashed var(--line-color);
     pointer-events: none;
-    transition: all 0.3s;
+    transition: border-color 0.3s;
     transform: translateY(-50%);
 }
 
@@ -478,79 +607,6 @@ html {
   --_spoiler-mask: color-mix(in oklch, var(--primary) 55%, white 45%);
 }
 
-/* 文章列表布局切换样式 */
-.post-list-layout-switch {
-  @apply flex items-center gap-2 mb-6 p-3 bg-(--card-bg) rounded-lg border border-(--line-divider);
-}
-
-.post-list-layout-switch span {
-  @apply text-sm text-(--text-secondary);
-}
-
-.post-list-layout-switch .layout-buttons {
-  @apply flex gap-1;
-}
-
-.post-list-layout-switch button {
-  @apply px-3 py-1.5 text-sm rounded-md transition-colors;
-}
-
-.post-list-layout-switch button.active {
-  @apply bg-(--primary) text-white;
-}
-
-.post-list-layout-switch button:not(.active) {
-  @apply bg-(--bg-secondary) text-(--text-secondary) hover:bg-(--bg-hover);
-}
-
-/* 网格模式下的文章卡片样式调整 */
-.post-list-container.grid-mode .post-card-item {
-  @apply w-full;
-}
-
-.post-list-container.grid-mode .post-card-item a[href] {
-  @apply text-xl before:h-4 before:top-[28px] before:left-[-18px] truncate;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.4;
-  max-height: 2.8em; /* 2行的高度 */
-}
-
-.post-list-container.grid-mode .post-card-item a[aria-label] {
-  @apply hidden;
-}
-
-.post-list-container.grid-mode .post-card-item .btn-regular {
-  @apply hidden;
-}
-
-.post-list-container.grid-mode .post-card-item .line-clamp-1 {
-  @apply line-clamp-2;
-}
-
-/* 网格模式下的卡片内容区域调整 */
-.post-list-container.grid-mode .post-card-item > div {
-  @apply p-4;
-}
-
-/* 网格模式下的元数据样式调整 */
-.post-list-container.grid-mode .post-card-item .post-meta {
-  @apply mb-2;
-}
-
-/* 网格模式下的描述文本调整 */
-.post-list-container.grid-mode .post-card-item .description {
-  @apply text-sm mb-2 line-clamp-2;
-}
-
-/* 网格模式下的统计信息调整 */
-.post-list-container.grid-mode .post-card-item .stats {
-  @apply text-xs;
-}
-
 /* 响应式分页样式 */
 .device-mobile .pagination-info {
   @apply text-xs;
@@ -567,4 +623,86 @@ html {
 /* 分页信息样式 */
 .pagination-info {
   @apply text-sm text-(--text-secondary) text-center mb-2;
+}
+
+/* ============================================
+   首页文章卡片边框 - 全局样式（避免 Swup 缓存导致样式失效）
+   ============================================ */
+
+/* 网格/瀑布流模式卡片外边框 */
+.post-card-wrapper {
+  border: 2px solid #000 !important;
+}
+
+:root.dark .post-card-wrapper {
+  border-color: #fff !important;
+}
+
+/* 列表模式卡片间分隔线 */
+.list-mode .post-card-item {
+  border-bottom: 2px solid #000 !important;
+}
+
+:root.dark .list-mode .post-card-item {
+  border-bottom-color: #fff !important;
+}
+
+/* ============================================
+   分页控件样式 - 黑白粗边框、圆角、加粗字体
+   ============================================ */
+
+/* 分页按钮基础样式 */
+.pagination-btn,
+.pagination-page {
+  border: 2px solid #000 !important;
+  border-radius: 0.75rem !important;
+  font-weight: 700 !important;
+  font-size: 1.125rem !important;
+  background: #fff !important;
+  color: #000 !important;
+  transition: background-color 150ms ease, color 150ms ease !important;
+}
+
+/* 分页按钮悬停 */
+.pagination-btn:hover,
+.pagination-page:hover {
+  background: #000 !important;
+  color: #fff !important;
+}
+
+/* 当前页码 */
+.pagination-current {
+  border: 2px solid #000 !important;
+  border-radius: 0.75rem !important;
+  font-weight: 700 !important;
+  font-size: 1.125rem !important;
+  background: #000 !important;
+  color: #fff !important;
+}
+
+/* 禁用状态 */
+.pagination-btn.disabled,
+.pagination-btn[disabled] {
+  opacity: 0.3 !important;
+  pointer-events: none !important;
+}
+
+/* 暗黑模式 */
+:root.dark .pagination-btn,
+:root.dark .pagination-page {
+  border-color: #fff !important;
+  background: #000 !important;
+  color: #fff !important;
+}
+
+:root.dark .pagination-btn:hover,
+:root.dark .pagination-page:hover {
+  background: #fff !important;
+  color: #000 !important;
+}
+
+:root.dark .pagination-current {
+  border-color: #fff !important;
+  background: #fff !important;
+  color: #000 !important;
 }

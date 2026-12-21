@@ -4,20 +4,15 @@ export const announcementConfig: AnnouncementConfig = {
 	// 公告标题
 	title: "公告",
 
-	// 公告内容
-	content: "欢迎来到我的博客！这是一则示例公告。",
-
-	// 是否允许用户关闭公告
-	closable: true,
-
-	link: {
-		// 启用链接
-		enable: true,
-		// 链接文本
-		text: "了解更多",
-		// 链接 URL
-		url: "/about/",
-		// 内部链接
-		external: false,
-	},
+	// 公告列表（sort 越大越靠前）
+	items: [
+		{
+			tag: "欢迎",
+			title: "玉米蛋蛋の日常",
+			content: "春风若有怜花意，可否许我再少年。欢迎来到 umilily 的小站！",
+			time: "2026-12-18",
+			link: "/about/",
+			sort: 1,
+		},
+	],
 };

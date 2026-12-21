@@ -5,11 +5,13 @@ import "@/styles/fancybox-custom.css";
 ---
 
 <script>
+  import { definePageIsland } from "@/utils/swup-lifecycle";
+
   let Fancybox: any;
 
   async function setup() {
     const selectors = [
-      ".custom-md img, #post-cover img, .moment-images img",
+      ".custom-md img:not(.wiki-link-card__cover-image):not(.external-link__favicon), #post-cover img, .moment-images img",
       ".moment-images a[data-fancybox]",
       "[data-fancybox]:not(.moment-images a)"
     ];
@@ -70,7 +72,7 @@ import "@/styles/fancybox-custom.css";
     };
 
     // 绑定图片
-    Fancybox.bind(".custom-md img, #post-cover img, .moment-images img", {
+    Fancybox.bind(".custom-md img:not(.wiki-link-card__cover-image):not(.external-link__favicon), #post-cover img, .moment-images img", {
       ...commonOptions,
       groupAll: true,
       Carousel: {
@@ -96,12 +98,43 @@ import "@/styles/fancybox-custom.css";
     }
   }
 
-  // 初始化
-  setup();
+  // 监听 data-fancybox 元素动态出现（如 client:visible 懒水合的 Svelte 组件）
+  let observer: MutationObserver | null = null;
+  let observerTimer: ReturnType<typeof setTimeout> | null = null;
+  function stopObserving() {
+    if (observer) { observer.disconnect(); observer = null; }
+    if (observerTimer) { clearTimeout(observerTimer); observerTimer = null; }
+  }
+  function observeFancyboxElements() {
+    stopObserving();
+    observer = new MutationObserver(() => {
+      if (document.querySelector("[data-fancybox]")) {
+        setup();
+        stopObserving();
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    // 兜底：若一段时间内没有出现 fancybox 元素，停止全页监听，避免长期占用；
+    // 下次 Swup 导航（content:replace）会重新 arm。
+    observerTimer = setTimeout(stopObserving, 5000);
+  }
 
-  // Swup 生命周期整合
-  document.addEventListener("swup:content:replace", setup);
-  document.addEventListener("swup:visit:start", cleanupFancybox);
+  // 灯箱绑定的是容器内的图片，随容器一起换，因此按页面级孤岛登记。
+  // 原先直接监听 swup 原生 DOM 事件（swup:visit:start / swup:content:replace），
+  // 全站只有这一处这么写；统一改走 @swup/astro 桥接出来的那三个 astro:* 事件
+  definePageIsland({
+    name: "fancybox",
+    mount: () => {
+      setup();
+      observeFancyboxElements();
+    },
+    unmount: () => {
+      // 容器替换前关掉灯箱并停掉全页 MutationObserver，
+      // 否则观察者会留在即将被替换掉的 DOM 上
+      cleanupFancybox();
+      stopObserving();
+    },
+  });
 
   // 加密文章解密后重新绑定灯箱
   document.addEventListener("password:decrypted", () => {

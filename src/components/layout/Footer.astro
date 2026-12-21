@@ -1,74 +1,181 @@
 ---
-import fs from "node:fs";
-import path from "node:path";
-import { footerConfig, profileConfig } from "@/config";
+import Icon from "@components/common/Icon.astro";
+import FooterSignature from "@components/layout/FooterSignature.astro";
+import { footerConfig, homeConfig, siteConfig } from "@/config";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
 import { url } from "@/utils/url-utils";
 
 const currentYear = new Date().getFullYear();
+const siteStartDate = siteConfig.siteStartDate || "";
+const { socialLinks, beian, poweredBy } = footerConfig;
 
-// 读取FooterConfig.html文件内容
-let customFooterHtml = "";
-if (footerConfig.enable) {
-	try {
-		const footerConfigPath = path.join(
-			process.cwd(),
-			"src",
-			"config",
-			"FooterConfig.html",
-		);
-		customFooterHtml = fs.readFileSync(footerConfigPath, "utf-8");
-		// 移除HTML注释
-		customFooterHtml = customFooterHtml.replace(/<!--[\s\S]*?-->/g, "").trim();
-	} catch (error) {
-		console.warn("FooterConfig.html文件读取失败:", error.message);
-	}
+function getSiteStartTimestamp(value: string): number | null {
+	if (!value) return null;
+
+	const normalizedValue = /^\d{4}-\d{2}-\d{2}$/.test(value)
+		? `${value}T00:00:00+08:00`
+		: value;
+	const timestamp = Date.parse(normalizedValue);
+
+	return Number.isNaN(timestamp) ? null : timestamp;
 }
+
+const startTimestamp = getSiteStartTimestamp(siteStartDate);
+const initialRunningDays =
+	startTimestamp === null
+		? null
+		: Math.max(0, Math.floor((Date.now() - startTimestamp) / 86_400_000));
+
+const runningTimeText = i18n(I18nKey.footerRunningTime);
+
+const initialRunningTime =
+	initialRunningDays === null
+		? ""
+		: runningTimeText.replace("{days}", initialRunningDays.toString());
+
+// mailto:/tel: 链接不在新标签打开
+const opensInNewTab = (href: string) => !/^(mailto:|tel:)/i.test(href);
 ---
 
+<footer class="footer site-footer" data-site-footer>
+	<div class="site-footer__inner">
+		{/* 顶部标签分隔线：运行时长嵌在细线中间，线在文字处断开 */}
+		<div class="site-footer__divider">
+			{initialRunningDays !== null && (
+				<span
+					class="site-footer__divider-label"
+					data-footer-running-time
+					data-template={runningTimeText}
+				>
+					{initialRunningTime}
+				</span>
+			)}
+		</div>
 
-<div
-  class="transition border-t border-black/10 dark:border-white/15 my-10 border-dashed mx-32"
->
-</div>
+		<div class="site-footer__primary">
+			<section class="site-footer__brand" aria-label={homeConfig.name}>
+				<FooterSignature />
+			</section>
 
-<div
-  class="transition border-dashed border-[oklch(85%_0.01_var(--hue))] dark:border-white/15 rounded-2xl mb-12 flex flex-col items-center justify-center px-6"
->
-  <div class="transition text-50 text-sm text-center wrap">
-    <div class="mb-2">
-      {customFooterHtml && <div set:html={customFooterHtml} />}
-    </div>
-    <div class="m-0.5">
-      &copy; <span id="copyright-year">{currentYear}</span>
-      {profileConfig.name}. All Rights Reserved. /
-      <a
-        class="transition link text-(--primary) font-medium"
-        target="_blank"
-        href={url("rss.xml")}>RSS</a
-      > /
-      <a
-        class="transition link text-(--primary) font-medium"
-        target="_blank"
-        href={url("sitemap-index.xml")}>Sitemap</a
-      >
-    </div>
-    <div class="m-0.5">
-      Powered by
-      <a
-        class="transition link text-(--primary) font-medium"
-        target="_blank"
-        href="https://astro.build">Astro</a
-      > &
-      <a
-        class="transition link text-(--primary) font-medium"
-        target="_blank"
-        href="https://github.com/CuteLeaf/Firefly">Firefly</a
-      >
-    </div>
-    <!-- 
-      注意：请勿随意修改或删除 "Powered by Astro & Firefly" 部分，这是对开源项目的尊重和支持。
-      如果您需要在底部增加内容，请在src/config/footerConfig.ts中修改enable属性为true，然后编辑src/config/FooterConfig.html文件。
-      您可以随意在src/config/FooterConfig.html中随意添加自定义内容，不需要修改Footer.astro文件。
-    -->
-  </div>
-</div>
+			<nav class="site-footer__contact" aria-label={i18n(I18nKey.contactMethods)}>
+				<p class="site-footer__eyebrow">{i18n(I18nKey.contactMethods)}</p>
+				<ul class="site-footer__social-list" role="list">
+					{socialLinks.map((link) => (
+						<li>
+							<a
+								class="site-footer__social-link"
+								href={link.href}
+								target={opensInNewTab(link.href) ? "_blank" : undefined}
+								rel={opensInNewTab(link.href) ? "noreferrer" : undefined}
+								aria-label={link.label}
+								data-tooltip={link.label}
+							>
+								<Icon name={link.icon} is:inline aria-hidden="true" />
+							</a>
+						</li>
+					))}
+				</ul>
+				<div class="site-footer__utility-links">
+					<a href={url("sitemap-index.xml")} target="_blank" rel="noreferrer">Sitemap</a>
+					<span aria-hidden="true">/</span>
+					<a href={url("rss/")} target="_blank" rel="noreferrer">RSS</a>
+					<span aria-hidden="true">/</span>
+					<button
+						class="site-footer__utility-button"
+						onclick="window.openPrivacyModal && window.openPrivacyModal()"
+						type="button"
+					>
+						{i18n(I18nKey.siteAgreement)}
+					</button>
+				</div>
+			</nav>
+		</div>
+
+		<div class="site-footer__lower">
+			<div class="site-footer__copyright-row">
+				<p class="site-footer__copyright">&copy; {currentYear} {homeConfig.name}</p>
+				{poweredBy.map((item) => (
+					<>
+						<span class="site-footer__copyright-divider" aria-hidden="true">·</span>
+						<span class="site-footer__powered-by">
+							<span>{item.label}</span>
+							<a href={item.href} target="_blank" rel="noreferrer">{item.name}</a>
+						</span>
+					</>
+				))}
+			</div>
+
+			{(beian.icp || beian.police) && (
+				<div class="site-footer__beian">
+					{beian.icp && (
+						<a href={beian.icpUrl} target="_blank" rel="noreferrer">{beian.icp}</a>
+					)}
+					{beian.icp && beian.police && <span aria-hidden="true">/</span>}
+					{beian.police && (
+						<a
+							class="site-footer__police-link"
+							href={beian.policeUrl}
+							target="_blank"
+							rel="noreferrer"
+						>
+							<img src={beian.policeIcon} alt={i18n(I18nKey.policeBeianAlt)} />
+							<span>{beian.police}</span>
+						</a>
+					)}
+				</div>
+			)}
+		</div>
+	</div>
+</footer>
+
+<script is:inline define:vars={{ siteStartDate, runningTimeText }}>
+	const footer = document.querySelector("[data-site-footer]");
+
+	// 只统计到天：构建期已写入一次，首屏执行时再校正一次即可，不需要按秒刷新
+	function parseSiteStartTimestamp(value) {
+		if (!value) return null;
+
+		const normalizedValue = /^\d{4}-\d{2}-\d{2}$/.test(value)
+			? `${value}T00:00:00+08:00`
+			: value;
+		const timestamp = Date.parse(normalizedValue);
+
+		return Number.isNaN(timestamp) ? null : timestamp;
+	}
+
+	if (footer instanceof HTMLElement) {
+		const runningTimeElement = footer.querySelector("[data-footer-running-time]");
+		const startTimestamp = parseSiteStartTimestamp(siteStartDate);
+
+		if (runningTimeElement && startTimestamp !== null) {
+			const template = runningTimeElement.dataset.template || runningTimeText;
+			const days = Math.max(0, Math.floor((Date.now() - startTimestamp) / 86_400_000));
+			runningTimeElement.textContent = template.replace("{days}", days.toString());
+		}
+
+		function initSignature() {
+			const signature = footer.querySelector("[data-footer-signature]");
+			const reducedMotion = window.matchMedia(
+				"(prefers-reduced-motion: reduce)",
+			).matches;
+
+			if (!signature || reducedMotion || !("IntersectionObserver" in window)) return;
+
+			footer.classList.add("is-signature-pending");
+			const observer = new IntersectionObserver(
+				(entries) => {
+					if (!entries.some((entry) => entry.isIntersecting)) return;
+
+					footer.classList.add("is-signature-drawn");
+					observer.disconnect();
+				},
+				{ threshold: 0.9 },
+			);
+
+			observer.observe(signature);
+		}
+
+		initSignature();
+	}
+</script>
