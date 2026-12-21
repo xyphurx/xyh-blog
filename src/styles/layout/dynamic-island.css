@@ -331,7 +331,7 @@
 	overflow: visible;
 }
 .di-pet__glow { display: none; }
-.di-pet__eye { fill: var(--di-text); }
+.di-pet__eye { fill: var(--di-accent); }
 .di-pet__heart { fill: var(--di-text); }
 .di-pet__sparkle { fill: color-mix(in oklab, var(--di-surface-solid) 90%, transparent); }
 .di-pet__blush { fill: color-mix(in oklab, var(--di-text) 34%, transparent); }

@@ -597,13 +597,13 @@ html:has(.home-hero) #top-row {
 }
 
 .home-hero__cover-note {
-	color: color-mix(in oklch, var(--cover-ink) 68%, transparent);
+	color: color-mix(in oklch, var(--cover-ink) 74%, transparent);
 	font-family:
-		"HongLei ZhuoShu", "KaiTi", "STKaiti", "Kaiti SC", "Songti SC", "SimSun",
+		"LXGW WenKai Screen", "KaiTi", "STKaiti", "Kaiti SC", "Songti SC", "SimSun",
 		serif;
-	font-size: min(5.2cqh, 2.9cqi);
+	font-size: min(5cqh, 2.8cqi);
 	font-weight: 400;
-	letter-spacing: 0;
+	letter-spacing: 0.06em;
 	white-space: nowrap;
 }
 

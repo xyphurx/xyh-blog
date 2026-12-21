@@ -91,14 +91,14 @@
 	/* 眼睛盒宽；高与位移都由它按 2.5:1 推出来，比例写死才不会落位偏移。
 	   168px ≈ 气泡的 1.56 倍：眼睛在 120 单位里只占 46，缩进来正好是气泡宽度的六成 */
 	--jelly-eyes: 1.5556em;
-	/* 亮色：白气泡，靠深投影和内暗边立起来 */
-	--jelly-fill: #fff;
-	--jelly-edge: rgb(16 19 26 / 6%);
+	/* 亮色：清透蓝白气泡，温润钢蓝投影 */
+	--jelly-fill: #f8fbff;
+	--jelly-edge: rgb(59 110 165 / 14%);
 	--jelly-inset-hi: rgb(255 255 255 / 100%);
-	--jelly-inset-lo: rgb(16 19 26 / 9%);
-	--jelly-lift: 0 14px 32px rgb(16 19 26 / 16%), 0 2px 8px rgb(16 19 26 / 6%);
-	/* 与灵动岛小形象的 --di-text 同色 */
-	--jelly-eye: #10131a;
+	--jelly-inset-lo: rgb(59 110 165 / 12%);
+	--jelly-lift: 0 14px 32px rgb(59 110 165 / 16%), 0 2px 8px rgb(59 110 165 / 8%);
+	/* 与灵动岛小形象同色：温润钢蓝 */
+	--jelly-eye: #3b6ea5;
 	position: absolute;
 	left: 50%;
 	top: 50%;
@@ -108,14 +108,14 @@
 	font-size: var(--jelly-size);
 }
 
-/* 暗色：黑气泡，靠一圈极细的亮边 + 顶部内高光 + 外发光把它从 #101010 上分出来 */
+/* 暗色：深海雾蓝气泡 + 冰蓝眼睛 */
 :root.dark .page-loader__jelly {
-	--jelly-fill: #000;
-	--jelly-edge: rgb(255 255 255 / 10%);
-	--jelly-inset-hi: rgb(255 255 255 / 16%);
-	--jelly-inset-lo: rgb(0 0 0 / 70%);
-	--jelly-lift: 0 16px 36px rgb(0 0 0 / 75%), 0 0 30px rgb(255 255 255 / 5%);
-	--jelly-eye: #fff;
+	--jelly-fill: #162234;
+	--jelly-edge: rgb(147 197 253 / 18%);
+	--jelly-inset-hi: rgb(147 197 253 / 16%);
+	--jelly-inset-lo: rgb(6 12 24 / 70%);
+	--jelly-lift: 0 16px 36px rgb(6 12 24 / 75%), 0 0 30px rgb(96 165 250 / 10%);
+	--jelly-eye: #93c5fd;
 }
 
 /* 气泡本体：纯色填充 + 描边 + 内外阴影 + 形变 / 轻晃。退场时整块化掉，只留眼睛 */
