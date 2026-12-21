@@ -17,23 +17,14 @@
 	position: fixed;
 	inset: 0;
 	pointer-events: none;
-	opacity: .16;
+	opacity: .105;
+	background: var(--primary);
 	transition: opacity .25s;
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='62' height='62'%3E%3Cpath d='M0 14H26C31 14 23 4 31 4S31 14 36 14H62M14 0V40C14 45 24 37 24 45S14 45 14 50V62' fill='none' stroke='%234f79b0' stroke-width='1.2'/%3E%3C/svg%3E");
-	background-repeat: repeat;
-	background-size: 62px 62px;
-	contain: strict;
-}
-:root.dark #m3e-texture-canvas {
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='62' height='62'%3E%3Cpath d='M0 14H26C31 14 23 4 31 4S31 14 36 14H62M14 0V40C14 45 24 37 24 45S14 45 14 50V62' fill='none' stroke='%2393c5fd' stroke-width='1.2'/%3E%3C/svg%3E");
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='62' height='62'%3E%3Cpath d='M0 14H26C31 14 23 4 31 4S31 14 36 14H62M14 0V40C14 45 24 37 24 45S14 45 14 50V62' fill='none' stroke='black' stroke-width='1.25'/%3E%3C/svg%3E") repeat;
 }
 html[data-bg-texture="dots"] #m3e-texture-canvas {
-	background-image: radial-gradient(circle, #4f79b0 1.3px, transparent 1.6px);
-	background-size: 21px 21px;
-	opacity: .22;
-}
-:root.dark[data-bg-texture="dots"] #m3e-texture-canvas {
-	background-image: radial-gradient(circle, #93c5fd 1.3px, transparent 1.6px);
+	mask: radial-gradient(circle, black 1.35px, transparent 1.6px) 0 0 / 21px 21px;
+	opacity: .2;
 }
 html[data-bg-texture="none"] #m3e-texture-canvas { opacity: 0; }
 
@@ -73,8 +64,8 @@ html[data-bg-texture="none"] #m3e-texture-canvas { opacity: 0; }
 	padding-inline: .7rem;
 	border-radius: 999px !important;
 	border: 1px solid var(--mmz-edge) !important;
-	background: color-mix(in srgb, var(--card-bg) 88%, transparent) !important;
-	backdrop-filter: blur(12px) !important;
+	background: color-mix(in srgb, var(--card-bg) 81%, transparent) !important;
+	backdrop-filter: blur(20px) saturate(140%) !important;
 	box-shadow: 0 5px 24px #10284912, inset 0 1px #ffffff24 !important;
 	transition: background .35s, border-color .35s, box-shadow .35s, backdrop-filter .35s;
 }

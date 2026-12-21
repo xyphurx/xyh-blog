@@ -125,7 +125,9 @@ const introCards = [
 						data-scatter-y={tile.scatterY}
 						data-scatter-scale={tile.scatterScale}
 						data-scatter-rotation={tile.scatterRotation}
+						data-scatter-blur={tile.scatterBlur}
 						data-scatter-opacity={tile.scatterOpacity}
+						data-scatter-brightness={tile.scatterBrightness}
 						style={`left: ${(tile.column / MOSAIC_COLUMNS) * 100}%; top: ${(tile.row / MOSAIC_ROWS) * 100}%; width: ${100 / MOSAIC_COLUMNS}%; height: ${100 / MOSAIC_ROWS}%; z-index: ${tile.zIndex}; --portal-tile-bg-x: ${(tile.column / Math.max(1, MOSAIC_COLUMNS - 1)) * 100}%; --portal-tile-bg-y: ${(tile.row / Math.max(1, MOSAIC_ROWS - 1)) * 100}%;`}
 					>
 						<span class="portal-hero__mosaic-tile-image"></span>
@@ -169,7 +171,14 @@ const introCards = [
 							</span>
 						</div>
 						<div class="portal-hero__cover-face portal-hero__cover-back">
-							<span class="portal-hero__cover-back-pattern" aria-hidden="true"></span>
+							<svg
+								class="portal-hero__cover-seams"
+								viewBox={puzzle.viewBox}
+								preserveAspectRatio="xMidYMid slice"
+								aria-hidden="true"
+							>
+								<use href="#portal-hero-puzzle-seams" />
+							</svg>
 						</div>
 					</div>
 				</div>
