@@ -460,8 +460,8 @@ html:has(.home-hero) #top-row {
 }
 
 .home-hero__cover {
-	--cover-card: #dbeafe;
-	--cover-ink: #1b365d;
+	--cover-card: #f0f5fc;
+	--cover-ink: #233b5c;
 	--cover-spacing: 1;
 	--cover-corners: 1;
 	--cover-gap: calc(min(3px, 0.192vw, 0.308svh) * var(--cover-spacing));
@@ -473,8 +473,8 @@ html:has(.home-hero) #top-row {
 }
 
 :root.dark .home-hero__cover {
-	--cover-card: #162438;
-	--cover-ink: #e8f2ff;
+	--cover-card: #182230;
+	--cover-ink: #edf4ff;
 }
 
 .home-hero__cover-grid {
