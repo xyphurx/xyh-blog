@@ -8,7 +8,7 @@ export const homeConfig: HomeConfig = {
 	name: "玉米蛋蛋",
 
 	// 首页展示名字（留空则使用 name）
-	displayName: "umilily",
+	displayName: "yoomidd",
 
 	// 职业/身份标签
 	occupation: "[记录生活 / 纯小菜菜]",
@@ -55,7 +55,7 @@ export const homeConfig: HomeConfig = {
 			intro: {
 				direction: "春风若有怜花意",
 				hobby: "可否许我再少年",
-				bio: "[记录生活 / 纯小菜菜] · 欢迎来到 umilily 的淡蓝小屋",
+				bio: "[记录生活 / 纯小菜菜] · 欢迎来到 yoomidd 的淡蓝小屋",
 			},
 		},
 		// 左下角角色暂不启用，后续需要时改为 true 并补充台词

@@ -10,7 +10,7 @@ export const siteConfig: SiteConfig = {
 	title: "玉米蛋蛋の日常",
 
 	// 站点副标题
-	subtitle: "umilily",
+	subtitle: "yoomidd",
 
 	// 头像：owner=站长，bot=AI bot
 	avatar: {
@@ -25,7 +25,7 @@ export const siteConfig: SiteConfig = {
 	description: "春风若有怜花意，可否许我再少年。记录生活与点滴灵感。",
 
 	// 站点关键词
-	keywords: ["umilily", "玉米蛋蛋", "玉米蛋蛋の日常", "博客", "生活记录", "Astro"],
+	keywords: ["yoomidd", "玉米蛋蛋", "玉米蛋蛋の日常", "博客", "生活记录", "Astro"],
 
 	// 主题色（淡蓝色）
 	themeColor: {
@@ -105,7 +105,7 @@ export const siteConfig: SiteConfig = {
 			alt: "logo",
 		},
 		// 导航栏标题
-		title: "umilily",
+		title: "yoomidd",
 		// 全宽导航栏，导航栏是否占满屏幕宽度
 		widthFull: false,
 	},
