@@ -78,9 +78,8 @@ export function initPortalRain(
 
 	function resize() {
 		if (!canvas || !context) return;
-		const bounds = canvas.getBoundingClientRect();
-		width = Math.max(1, Math.round(bounds.width));
-		height = Math.max(1, Math.round(bounds.height));
+		width = Math.max(1, hero.clientWidth || window.innerWidth);
+		height = Math.max(1, hero.clientHeight || window.innerHeight);
 		const dpr = Math.min(1.5, Math.max(1, window.devicePixelRatio || 1));
 		canvas.width = Math.round(width * dpr);
 		canvas.height = Math.round(height * dpr);
@@ -162,7 +161,7 @@ export function initPortalRain(
 	}
 
 	resize();
-	resizeObserver.observe(canvas);
+	resizeObserver.observe(hero);
 	document.addEventListener(
 		"visibilitychange",
 		() => (document.hidden ? stop() : start()),
