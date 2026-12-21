@@ -1,0 +1,255 @@
+---
+import { Icon } from "astro-icon/components";
+import { mmzConfig } from "@/config/mmzConfig";
+import {
+	createHeroPuzzleLayout,
+	createHeroTileLayout,
+} from "@/utils/portal-motion";
+
+const { brand } = mmzConfig;
+
+const PORTAL_TITLE = "umilily";
+const PORTAL_LINE = `${brand.motto}，${brand.announcement}`;
+const COVER_COLUMNS = 6;
+const COVER_ROWS = 6;
+const MOSAIC_ROWS = 4;
+const MOSAIC_COLUMNS = 6;
+
+const puzzle = createHeroPuzzleLayout();
+const mosaicTiles = createHeroTileLayout({
+	rows: MOSAIC_ROWS,
+	columns: MOSAIC_COLUMNS,
+	seed: 20260814,
+});
+
+const coverTiles = Array.from(
+	{ length: COVER_COLUMNS * COVER_ROWS },
+	(_, index) => ({
+		column: index % COVER_COLUMNS,
+		row: Math.floor(index / COVER_COLUMNS),
+	}),
+);
+
+const coverStyle = [
+	`--cover-columns: ${COVER_COLUMNS}`,
+	`--cover-rows: ${COVER_ROWS}`,
+	`--cover-print-width: calc(${COVER_COLUMNS} * 100% + ${COVER_COLUMNS - 1} * var(--cover-gap))`,
+	`--cover-print-height: calc(${COVER_ROWS} * 100% + ${COVER_ROWS - 1} * var(--cover-gap))`,
+].join(";");
+
+const mosaicStyle = [
+	`--portal-mosaic-image: url("${brand.heroImage}")`,
+	`--portal-mosaic-columns: ${MOSAIC_COLUMNS}`,
+	`--portal-mosaic-rows: ${MOSAIC_ROWS}`,
+].join(";");
+
+const introCards = [
+	`${brand.roleTag} · 这里是 ${PORTAL_TITLE}，记录日常与点滴灵感`,
+	`${brand.motto}，${brand.announcement}`,
+	`托管于 Cloudflare Pages，欢迎常来坐坐，慢慢逛完这间淡蓝小屋`,
+];
+---
+
+<section
+	class="portal-hero"
+	id="portal-hero"
+	data-portal-hero
+	style={mosaicStyle}
+>
+	<!-- 底层 SVG 拼图缝线 -->
+	<svg
+		class="portal-hero__puzzle"
+		viewBox={puzzle.viewBox}
+		preserveAspectRatio="xMidYMid slice"
+		aria-hidden="true"
+	>
+		<rect
+			class="portal-hero__puzzle-bg"
+			width={puzzle.width}
+			height={puzzle.height}
+		/>
+		<g class="portal-hero__puzzle-seams-stage">
+			<g id="portal-hero-puzzle-seams">
+				{puzzle.seams.map((d) => (
+					<path
+						class="portal-hero__puzzle-seam"
+						d={d}
+						vector-effect="non-scaling-stroke"
+					/>
+				))}
+			</g>
+		</g>
+	</svg>
+
+	<!-- 拼合完成后的柔和淡蓝底衬 -->
+	<div class="portal-hero__backdrop" aria-hidden="true"></div>
+
+	<!-- 移动端静态标题头部 -->
+	<div class="portal-hero__mobile-header">
+		<div class="inline-block px-3 py-1 rounded-full text-xs font-mono text-(--primary) bg-(--btn-regular-bg) mb-2">
+			{brand.roleTag}
+		</div>
+		<h1
+			class="text-5xl font-normal tracking-wide mb-2"
+			style="font-family: 'Permanent Marker', var(--font-sans); color: var(--deep-text);"
+		>
+			{PORTAL_TITLE}
+		</h1>
+		<p class="text-base text-75">{PORTAL_LINE}</p>
+	</div>
+
+	<!-- 读屏标题 -->
+	<header class="sr-only">
+		<h1>{PORTAL_TITLE}</h1>
+		<p>{brand.roleTag}</p>
+		<p>{PORTAL_LINE}</p>
+	</header>
+
+	<!-- 24 块碎片拼合舞台 + 8 路径描边相框 -->
+	<div class="portal-hero__visual" aria-hidden="true">
+		<div class="portal-hero__mosaic-frame" data-portal-mosaic>
+			<div class="portal-hero__mosaic-grid" data-portal-mosaic-grid>
+				<div class="portal-hero__mosaic-line" data-portal-mosaic-line>
+					<span class="portal-hero__line-mark portal-hero__line-mark--tl"></span>
+					<span class="portal-hero__line-mark portal-hero__line-mark--tr"></span>
+					<span class="portal-hero__line-mark portal-hero__line-mark--bl"></span>
+					<span class="portal-hero__line-mark portal-hero__line-mark--br"></span>
+					<p class="m-0">{PORTAL_LINE}</p>
+				</div>
+				{mosaicTiles.map((tile) => (
+					<span
+						class="portal-hero__mosaic-tile"
+						data-portal-tile
+						data-order={tile.order}
+						data-scatter-x={tile.scatterX}
+						data-scatter-y={tile.scatterY}
+						data-scatter-scale={tile.scatterScale}
+						data-scatter-rotation={tile.scatterRotation}
+						data-scatter-blur={tile.scatterBlur}
+						data-scatter-opacity={tile.scatterOpacity}
+						data-scatter-brightness={tile.scatterBrightness}
+						style={`left: ${(tile.column / MOSAIC_COLUMNS) * 100}%; top: ${(tile.row / MOSAIC_ROWS) * 100}%; width: ${100 / MOSAIC_COLUMNS}%; height: ${100 / MOSAIC_ROWS}%; z-index: ${tile.zIndex}; --portal-tile-bg-x: ${(tile.column / Math.max(1, MOSAIC_COLUMNS - 1)) * 100}%; --portal-tile-bg-y: ${(tile.row / Math.max(1, MOSAIC_ROWS - 1)) * 100}%;`}
+					>
+						<span class="portal-hero__mosaic-tile-image"></span>
+					</span>
+				))}
+			</div>
+			<div class="portal-hero__mosaic-complete" data-portal-mosaic-complete>
+				<img
+					src={brand.heroImage}
+					alt={PORTAL_TITLE}
+					loading="eager"
+					fetchpriority="high"
+					decoding="async"
+				/>
+			</div>
+			<svg class="portal-hero__photo-frame" data-portal-photo-frame aria-hidden="true">
+				{Array.from({ length: 8 }, () => <path pathLength="1000" />)}
+			</svg>
+		</div>
+	</div>
+
+	<!-- 6×6 淡蓝色 3D 翻牌封面阵 -->
+	<div
+		class="portal-hero__cover"
+		data-portal-cover
+		aria-hidden="true"
+		style={coverStyle}
+	>
+		<div class="portal-hero__cover-grid">
+			{coverTiles.map((tile) => (
+				<div
+					class="portal-hero__cover-tile"
+					style={`--cover-offset-x: calc(-${tile.column} * 100% - ${tile.column} * var(--cover-gap)); --cover-offset-y: calc(-${tile.row} * 100% - ${tile.row} * var(--cover-gap));`}
+				>
+					<div class="portal-hero__cover-card" data-portal-cover-card>
+						<div class="portal-hero__cover-face portal-hero__cover-front">
+							<span class="portal-hero__cover-print">
+								<span class="portal-hero__cover-title">{PORTAL_TITLE}</span>
+								<span class="portal-hero__cover-note">{PORTAL_LINE}</span>
+								<span class="portal-hero__cover-tag">{brand.roleTag}</span>
+							</span>
+						</div>
+						<div class="portal-hero__cover-face portal-hero__cover-back">
+							<svg
+								class="portal-hero__cover-seams"
+								viewBox={puzzle.viewBox}
+								preserveAspectRatio="xMidYMid slice"
+								aria-hidden="true"
+							>
+								<use href="#portal-hero-puzzle-seams" />
+							</svg>
+						</div>
+					</div>
+				</div>
+			))}
+		</div>
+	</div>
+
+	<!-- 右侧「壹 / 贰 / 叁」剪纸票签介绍卡 -->
+	<div class="portal-hero__intro">
+		<svg class="portal-hero__intro-defs" aria-hidden="true" focusable="false">
+			<defs>
+				<clipPath id="portal-hero-intro-paper" clipPathUnits="objectBoundingBox">
+					<path d="M0.0516 0.0893H0.9484Q0.9547 0.2589 0.9844 0.2857V0.7143Q0.9547 0.7411 0.9484 0.9107H0.0516Q0.0453 0.7411 0.0156 0.7143V0.2857Q0.0453 0.2589 0.0516 0.0893Z" />
+				</clipPath>
+			</defs>
+		</svg>
+		{introCards.map((text, index) => (
+			<div class="portal-hero__intro-card">
+				<svg
+					class="portal-hero__intro-frame"
+					viewBox="0 0 640 112"
+					preserveAspectRatio="none"
+					aria-hidden="true"
+				>
+					<path class="portal-hero__intro-outline" d="M26 3H614Q614 25 637 25V87Q614 87 614 109H26Q26 87 3 87V25Q26 25 26 3Z" />
+					<path class="portal-hero__intro-paper" d="M33 10H607Q611 29 630 32V80Q611 83 607 102H33Q29 83 10 80V32Q29 29 33 10Z" />
+				</svg>
+				<span class="portal-hero__intro-index" aria-hidden="true">
+					{["壹", "贰", "叁"][index]}
+				</span>
+				<p class="portal-hero__intro-text">{text}</p>
+			</div>
+		))}
+	</div>
+
+	<!-- 底部滚动引导胶囊 -->
+	<div class="portal-hero__scroll-hint" data-portal-scroll-hint>
+		<span>悬停翻牌 · 向下滚动开启拼图</span>
+		<Icon name="material-symbols:keyboard-arrow-down-rounded" class="text-base animate-bounce" />
+	</div>
+
+	<!-- 淡蓝细雨 Canvas -->
+	<canvas class="portal-hero__rain" data-portal-rain aria-hidden="true"></canvas>
+</section>
+
+<script>
+	import { mountPortalHero } from "@/utils/portal-controller";
+
+	let cleanupPortal: (() => void) | null = null;
+
+	function bootPortal() {
+		cleanupPortal?.();
+		cleanupPortal = null;
+		if (document.querySelector("[data-portal-hero]")) {
+			cleanupPortal = mountPortalHero();
+		}
+	}
+
+	function teardownPortal() {
+		cleanupPortal?.();
+		cleanupPortal = null;
+	}
+
+	bootPortal();
+	document.addEventListener("swup:contentReplaced", bootPortal);
+	document.addEventListener("astro:page-load", bootPortal);
+
+	const bindSwupLeave = () => {
+		const swup = (window as unknown as { swup?: { hooks?: { on: (e: string, fn: () => void) => void } } }).swup;
+		swup?.hooks?.on("visit:start", teardownPortal);
+	};
+	bindSwupLeave();
+	document.addEventListener("swup:enable", bindSwupLeave);
+</script>

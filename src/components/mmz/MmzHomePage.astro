@@ -3,6 +3,7 @@ import type { CollectionEntry } from "astro:content";
 import { Icon } from "astro-icon/components";
 import FloatingControls from "@/components/controls/FloatingControls.astro";
 import Navbar from "@/components/layout/Navbar.astro";
+import PortalHero from "@/components/mmz/PortalHero.astro";
 import { siteConfig } from "@/config";
 import { mmzConfig } from "@/config/mmzConfig";
 import Layout from "@/layouts/Layout.astro";
@@ -30,61 +31,11 @@ const currentYear = new Date().getFullYear();
 	<div id="page-shell">
 	<main id="swup-container" class="relative z-10 w-full transition-swup-fade">
 	<mmz-home>
-		<section class="mmz-story" data-cover>
-			<div class="mmz-stage">
-				<header class="mmz-postcard">
-					<img src={brand.heroImage} alt="" fetchpriority="high" class="mmz-landscape" />
-					<div class="mmz-identity">
-						<span>{brand.roleTag}</span>
-						<h1>{brand.siteTitle}</h1>
-						<p>{brand.motto}</p>
-					</div>
-					<div class="mmz-spine" aria-hidden="true">{brand.verticalLabel}</div>
-					<button id="mmz-scroll-down" type="button">
-						<span>{brand.heroPill}</span>
-						<Icon name="material-symbols:keyboard-arrow-down-rounded" />
-					</button>
-					{mascot.enable && mascot.image && (
-						<img id="mmz-mascot" src={mascot.image} alt="" class="hidden md:block absolute left-6 bottom-6 size-16 rounded-2xl" />
-					)}
-				</header>
-				<div class="mmz-wall" aria-label="晾衣绳照片墙">
-					<div class="mmz-wall-heading">
-						<span class="mmz-eyebrow">PHOTO JOURNAL</span>
-						<h2>影像随笔</h2>
-					</div>
-					<div class="mmz-rail" tabindex="0" role="region" aria-label="随笔照片">
-						<div class="mmz-track">
-							{clothesline.map((item, i) => (
-								<figure class="mmz-frame" style={`--tilt:${item.rotate}deg; --drop:${item.offsetY}px; --delay:-${i * 1.1}s`}>
-									{/* 相邻夹子同用一组纵坐标，改变卡宽时绳子依然挂在夹子上 */}
-									<svg class="mmz-rope" viewBox="0 -24 100 100" preserveAspectRatio="none" aria-hidden="true">
-										<path d={`M0 ${item.offsetY} Q50 75 100 ${clothesline[i+1]?.offsetY ?? 0}`} />
-									</svg>
-									<div class="mmz-print">
-										<i class="mmz-pin" aria-hidden="true"></i>
-										<img src={item.image} alt="" loading="lazy" style={`object-position:${20 + i * 15}% 50%`} />
-										<p>{item.caption}</p>
-										<small>{item.date}</small>
-									</div>
-									<figcaption>{item.tag}</figcaption>
-								</figure>
-							))}
-						</div>
-					</div>
-					<div class="mmz-meter" aria-hidden="true">
-						<span>01</span><i></i>{String(clothesline.length).padStart(2,"0")}
-					</div>
-				</div>
-				<div class="mmz-finale" aria-hidden="true">
-					<span class="mmz-eyebrow">UMILI · {currentYear}</span>
-					<p>{brand.motto}，{brand.announcement}</p>
-				</div>
-			</div>
-		</section>
+		<!-- 全新淡蓝色 umilily 6x6 翻牌拼图门户（仿 MmzMing/my-blog） -->
+		<PortalHero />
 
-		<!-- ================= Act 3: 下半段首页正文区 ================= -->
-		<div class="mmz-content max-w-[74rem] mx-auto px-4 md:px-8 pb-12 space-y-10">
+		<!-- ================= 下半段首页正文区 ================= -->
+		<div class="mmz-content max-w-[74rem] mx-auto px-4 md:px-8 pt-10 pb-12 space-y-10">
 			<!-- 1. 快速带你前往（14 宫格快捷导航） -->
 			<section class="text-center">
 				<div class="mb-6">

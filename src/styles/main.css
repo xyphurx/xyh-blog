@@ -6,6 +6,7 @@
 @import './transition.css'; 
 @import './custom-scrollbar.css';
 @import './mmz.css';
+@import './portal-hero.css';
 
 
 @plugin '@tailwindcss/typography';
