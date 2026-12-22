@@ -13,7 +13,17 @@ import "@/styles/components/home-hero-dialogue.css";
 import "@/styles/components/home-hero.css";
 import "@/styles/components/home-section.css";
 import "@/styles/components/home-mobile.css";
-import "@/styles/components/home-blinds.css";---
+import "@/styles/components/home-blinds.css";
+
+const heroMainImage = homeConfig.hero.photo.main.image;
+const isRemoteHeroImage = /^https?:\/\//u.test(heroMainImage);
+const heroImagePreloadHref = isRemoteHeroImage
+	? heroMainImage
+	: url(heroMainImage);
+const heroImageOrigin = isRemoteHeroImage
+	? new URL(heroMainImage).origin
+	: null;
+---
 
 <MainGridLayout
 	title="春风若有怜花意"
@@ -22,11 +32,13 @@ import "@/styles/components/home-blinds.css";---
 >
 	<SiteStructuredData slot="head" />
 	<!-- 首屏主图是 LCP 元素，DOM 里又排在拼图之后才出现，这里提前拉取；
-	     拼图切片用的是同一 URL，命中同一份缓存 -->
+	     拼图切片用的是同一 URL，命中同一份缓存。
+	     远程图先 preconnect 提前建连，且不能套 url()（否则拼成站内 404 路径） -->
+	{heroImageOrigin && <link slot="head" rel="preconnect" href={heroImageOrigin} />}
 	<link
 		slot="head"
 		rel="preload"
-		href={url(homeConfig.hero.photo.main.image)}
+		href={heroImagePreloadHref}
 		as="image"
 		fetchpriority="high"
 	/>

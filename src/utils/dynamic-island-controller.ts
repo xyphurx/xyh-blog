@@ -333,6 +333,25 @@ export class DynamicIsland {
 	private renderedBody: Rect = { x: 0, y: 0, w: 0, h: 0 };
 	/** 上一帧写入的轮廓路径；字符串没变就跳过整组 clip-path / d 写入 */
 	private lastPath = "";
+	/** 逐帧脏检查缓存：值未变时跳过 DOM 属性 / 样式写入，避免静止时触发全页回流与重绘 */
+	private lastViewBox = "";
+	private lastRimKey = "";
+	private lastFlowKey = "";
+	private lastContentKey = "";
+	private lastExpandedKey = "";
+	private lastCompactOpacity = "";
+	private lastExpandedOpacity = "";
+	private lastCompactPe = "";
+	private lastExpandedPe = "";
+	private lastNavBottom = "";
+	private lastEdgeAttr = "";
+	private lastFootKeys: [string, string] = ["", ""];
+	private lastPillKey = "";
+	private lastMenuIconKey = "";
+	private lastPetFaceOpacity = "";
+	private lastPetFrameKey = "";
+	private barSettled = false;
+	private rimGradInit = false;
 	private dragOffsetPoint: Point = { x: 0, y: 0 };
 	private pokePoint: Point = { x: 0, y: 0 };
 	private pokeSmooth: Point = { x: 0, y: 0 };
@@ -609,10 +628,34 @@ export class DynamicIsland {
 		// 刷新时可能已经在文章中间：先记下「已离开顶部」，首帧就是标题而不是歌名
 		this.scrolledAway = window.scrollY > SCROLL_AWAY_PX;
 		this.syncPageInfo();
-		// 首帧多半还在回退字体上量宽，等字体就绪后补量一次，避免分类末尾被省略号吃掉
-		void document.fonts?.ready.then(() => {
+		// 首帧多半还在回退字体上量宽，等字体就绪后补量一次，避免分类末尾被省略号吃掉；
+		// 分片字体会连续触发多次 loadingdone，防抖合并为一次量测
+		let fontFeetTimer = 0;
+		const refreshFeetAfterFonts = (): void => {
+			if (this.abort.signal.aborted) return;
 			this.measureFeet();
 			this.kick();
+		};
+		const scheduleFeetRefresh = (): void => {
+			if (fontFeetTimer) window.clearTimeout(fontFeetTimer);
+			fontFeetTimer = window.setTimeout(() => {
+				fontFeetTimer = 0;
+				refreshFeetAfterFonts();
+			}, 180);
+		};
+		this.abort.signal.addEventListener(
+			"abort",
+			() => {
+				if (fontFeetTimer) {
+					window.clearTimeout(fontFeetTimer);
+					fontFeetTimer = 0;
+				}
+			},
+			{ once: true },
+		);
+		void document.fonts?.ready.then(refreshFeetAfterFonts);
+		document.fonts?.addEventListener?.("loadingdone", scheduleFeetRefresh, {
+			signal: this.abort.signal,
 		});
 		this.startClock();
 		// 常驻岛跨页复用：换页后重新读当前页面的标题与图标。
@@ -627,6 +670,8 @@ export class DynamicIsland {
 					this.previousUrl = this.currentUrl;
 					this.currentUrl = href;
 				}
+				this.syncLayerSize();
+				this.lastMenuIconKey = "";
 				this.syncPageInfo();
 			},
 			{ signal: this.abort.signal },
@@ -761,9 +806,43 @@ export class DynamicIsland {
 			true,
 		);
 
+		document.addEventListener(
+			"visibilitychange",
+			() => {
+				if (document.hidden) {
+					if (this.raf) {
+						cancelAnimationFrame(this.raf);
+						this.raf = 0;
+					}
+				} else {
+					this.kick();
+				}
+			},
+			{ signal },
+		);
+
 		if (typeof ResizeObserver !== "undefined") {
-			this.resizeObserver = new ResizeObserver(() => this.kick());
+			this.resizeObserver = new ResizeObserver((entries) => {
+				let rootResized = false;
+				for (const entry of entries) {
+					if (entry.target === this.root) {
+						const nextW = Math.round(entry.contentRect.width);
+						const nextH = Math.round(entry.contentRect.height);
+						if (nextW !== this.layerW || nextH !== this.layerH) {
+							this.layerW = nextW;
+							this.layerH = nextH;
+							rootResized = true;
+						}
+					}
+				}
+				if (rootResized) {
+					this.lastMenuIconKey = "";
+					this.render();
+				}
+				this.kick();
+			});
 			this.resizeObserver.observe(this.content);
+			this.resizeObserver.observe(this.root);
 		}
 	}
 
@@ -874,6 +953,8 @@ export class DynamicIsland {
 	};
 
 	private onResize = (): void => {
+		this.syncLayerSize();
+		this.lastMenuIconKey = "";
 		// 视口变化：展开宽高按新视口重算（尺寸只由视口决定，重新 kick 即可）
 		if (this.expandedState) {
 			const [w, h] = this.targetSize();
@@ -2425,13 +2506,14 @@ export class DynamicIsland {
 
 	// ---------------------------------------------------------------- 帧循环
 	private kick(): void {
-		if (!this.raf) {
+		if (!this.raf && !document.hidden) {
 			this.last = performance.now();
 			this.raf = requestAnimationFrame(this.tick);
 		}
 	}
 
 	private needsFrames(): boolean {
+		if (document.hidden) return false;
 		if (this.mode !== "anchored" || this.drips.length > 0) return true;
 		// 横竖转场的淡出 / 换向 / 淡入按时间推进，转场没结束前帧循环不能停
 		if (this.turnStartedAt !== null) return true;
@@ -2603,6 +2685,8 @@ export class DynamicIsland {
 	private updateMusicPeak(dt: number, now: number): void {
 		const api = musicApi();
 		const playing = Boolean(api?.getState?.()?.isPlaying);
+		if (!playing && this.barSettled) return;
+		if (playing) this.barSettled = false;
 		let raw = 0;
 		if (playing) {
 			const peak = api?.getPeak?.();
@@ -2617,6 +2701,7 @@ export class DynamicIsland {
 		// 不再往根节点写 --di-peak：没有任何规则消费它，而每帧改根上的自定义属性
 		// 会让整棵子树重算样式，正好拖在律动最需要顺滑的时候
 		const energy = 0.55 + 0.45 * this.peakSmoothed;
+		let allRest = !playing && this.peakSmoothed < 0.001;
 		for (let i = 0; i < this.bars.length; i++) {
 			// 每根速度、相位都不同：四根不会像一整块跟着呼吸；
 			// 速度差只有 ±30%，看起来仍是同一首歌的拍点。
@@ -2629,7 +2714,13 @@ export class DynamicIsland {
 			const rate = target > this.barValues[i] ? 32 : 11;
 			this.barValues[i] +=
 				(target - this.barValues[i]) * Math.min(1, dt * rate);
+			if (Math.abs(this.barValues[i] - 0.3) > 0.0005) allRest = false;
+			else if (!playing) this.barValues[i] = 0.3;
 			this.bars[i]?.style.setProperty("--di-bar", this.barValues[i].toFixed(3));
+		}
+		if (allRest) {
+			this.peakSmoothed = 0;
+			this.barSettled = true;
 		}
 	}
 
@@ -2637,10 +2728,16 @@ export class DynamicIsland {
 		// 只在页面面可见时驱动表情：音乐面或展开态下小形象是隐藏的
 		const face = this.root.dataset.diFace;
 		if (this.expandedState || face === "music") {
-			this.petFaceEl.style.opacity = "0";
+			if (this.lastPetFaceOpacity !== "0") {
+				this.lastPetFaceOpacity = "0";
+				this.petFaceEl.style.opacity = "0";
+			}
 			return;
 		}
-		this.petFaceEl.style.opacity = "1";
+		if (this.lastPetFaceOpacity !== "1") {
+			this.lastPetFaceOpacity = "1";
+			this.petFaceEl.style.opacity = "1";
+		}
 		const body = this.currentBody();
 		const look = {
 			x: this.pointer.x - (body.x + body.w / 2),
@@ -2652,40 +2749,69 @@ export class DynamicIsland {
 	}
 
 	private applyPetFrame(frame: PetFrame): void {
-		const setEye = (
-			el: SVGRectElement,
-			eye: PetFrame["left"],
-			glow: SVGEllipseElement,
-		): void => {
-			const x = eye.cx - eye.w / 2;
-			el.setAttribute("x", x.toFixed(2));
-			el.setAttribute("y", (eye.cy - eye.h / 2).toFixed(2));
-			el.setAttribute("width", Math.max(0.5, eye.w).toFixed(2));
-			el.setAttribute("height", Math.max(1, eye.h).toFixed(2));
-			glow.setAttribute("cx", eye.cx.toFixed(2));
-			glow.setAttribute("cy", eye.cy.toFixed(2));
-			glow.setAttribute("rx", (eye.w * 0.95 + 3).toFixed(2));
-			glow.setAttribute("ry", (eye.h * 0.75 + 3).toFixed(2));
-		};
-		setEye(this.petEyeL, frame.left, this.petGlowL);
-		setEye(this.petEyeR, frame.right, this.petGlowR);
+		const lx = (frame.left.cx - frame.left.w / 2).toFixed(2);
+		const ly = (frame.left.cy - frame.left.h / 2).toFixed(2);
+		const lw = Math.max(0.5, frame.left.w).toFixed(2);
+		const lh = Math.max(1, frame.left.h).toFixed(2);
+		const lcx = frame.left.cx.toFixed(2);
+		const lcy = frame.left.cy.toFixed(2);
+		const rx = (frame.right.cx - frame.right.w / 2).toFixed(2);
+		const ry = (frame.right.cy - frame.right.h / 2).toFixed(2);
+		const rw = Math.max(0.5, frame.right.w).toFixed(2);
+		const rh = Math.max(1, frame.right.h).toFixed(2);
+		const rcx = frame.right.cx.toFixed(2);
+		const rcy = frame.right.cy.toFixed(2);
 
 		const mood = frame.mood;
 		const isLove = mood === "love";
 		const isSquint = mood === "squint";
 		const isStar = mood === "star";
+		const morphStr = frame.morph.toFixed(2);
+		const blushStr = frame.blush.toFixed(2);
+		const mx = Number(frame.mouthX.toFixed(2));
+		const my = Number(frame.mouthY.toFixed(2));
+		const heartSize = isLove
+			? (
+					15 *
+					(1 + 0.08 * Math.sin(performance.now() / 140)) *
+					(0.6 + 0.4 * frame.morph)
+				).toFixed(2)
+			: "";
+
+		const frameKey = `${lx}|${ly}|${lw}|${lh}|${rx}|${ry}|${rw}|${rh}|${mood}|${morphStr}|${blushStr}|${mx}|${my}|${heartSize}`;
+		if (frameKey === this.lastPetFrameKey) return;
+		this.lastPetFrameKey = frameKey;
+
+		const setEye = (
+			el: SVGRectElement,
+			glow: SVGEllipseElement,
+			x: string,
+			y: string,
+			w: string,
+			h: string,
+			cx: string,
+			cy: string,
+			eye: PetFrame["left"],
+		): void => {
+			el.setAttribute("x", x);
+			el.setAttribute("y", y);
+			el.setAttribute("width", w);
+			el.setAttribute("height", h);
+			glow.setAttribute("cx", cx);
+			glow.setAttribute("cy", cy);
+			glow.setAttribute("rx", (eye.w * 0.95 + 3).toFixed(2));
+			glow.setAttribute("ry", (eye.h * 0.75 + 3).toFixed(2));
+		};
+		setEye(this.petEyeL, this.petGlowL, lx, ly, lw, lh, lcx, lcy, frame.left);
+		setEye(this.petEyeR, this.petGlowR, rx, ry, rw, rh, rcx, rcy, frame.right);
+
 		// 特殊形状出现程度
-		this.petEyeL.style.opacity =
-			isLove || isSquint ? String(1 - frame.morph) : "1";
-		this.petEyeR.style.opacity =
-			isLove || isSquint ? String(1 - frame.morph) : "1";
-		this.petHeart.style.opacity = isLove ? frame.morph.toFixed(2) : "0";
+		const eyeOpacity = isLove || isSquint ? (1 - frame.morph).toFixed(2) : "1";
+		this.petEyeL.style.opacity = eyeOpacity;
+		this.petEyeR.style.opacity = eyeOpacity;
+		this.petHeart.style.opacity = isLove ? morphStr : "0";
 		if (isLove) {
-			const s =
-				15 *
-				(1 + 0.08 * Math.sin(performance.now() / 140)) *
-				(0.6 + 0.4 * frame.morph);
-			this.petHeart.setAttribute("d", heartPath(0, 1, s));
+			this.petHeart.setAttribute("d", heartPath(0, 1, Number(heartSize)));
 		}
 		this.petSparkles.forEach((spark, index) => {
 			spark.style.opacity = isStar ? "0.9" : "0";
@@ -2699,12 +2825,10 @@ export class DynamicIsland {
 					),
 				);
 		});
-		this.petBlushL.style.opacity = frame.blush.toFixed(2);
-		this.petBlushR.style.opacity = frame.blush.toFixed(2);
+		this.petBlushL.style.opacity = blushStr;
+		this.petBlushR.style.opacity = blushStr;
 
 		// 嘴：happy/wink/love/shy 微笑；laugh 张口；surprise/star 圆点；pout 横；squint 小笑
-		const mx = frame.mouthX;
-		const my = frame.mouthY;
 		let mouth = "";
 		if (["happy", "wink", "love", "shy"].includes(mood)) {
 			mouth = `M ${mx - 3.5} ${my} Q ${mx} ${my + 4.2} ${mx + 3.5} ${my}`;
@@ -2721,7 +2845,6 @@ export class DynamicIsland {
 	}
 
 	private render(): void {
-		this.syncLayerSize();
 		const w = Math.max(40, this.sw.x);
 		const h = Math.max(24, this.sh.x);
 		const center: Point = { x: this.fx.x, y: this.fy.x };
@@ -3014,11 +3137,20 @@ export class DynamicIsland {
 			this.rimPath.setAttribute("d", path);
 		}
 		// 内高光渐变沿本体纵向（userSpaceOnUse），随本体移动
-		this.rimGrad.setAttribute("gradientUnits", "userSpaceOnUse");
-		this.rimGrad.setAttribute("x1", "0");
-		this.rimGrad.setAttribute("y1", `${body.y}`);
-		this.rimGrad.setAttribute("x2", "0");
-		this.rimGrad.setAttribute("y2", `${body.y + body.h}`);
+		if (!this.rimGradInit) {
+			this.rimGradInit = true;
+			this.rimGrad.setAttribute("gradientUnits", "userSpaceOnUse");
+			this.rimGrad.setAttribute("x1", "0");
+			this.rimGrad.setAttribute("x2", "0");
+		}
+		const rimY1 = body.y.toFixed(2);
+		const rimY2 = (body.y + body.h).toFixed(2);
+		const rimKey = `${rimY1}|${rimY2}`;
+		if (rimKey !== this.lastRimKey) {
+			this.lastRimKey = rimKey;
+			this.rimGrad.setAttribute("y1", rimY1);
+			this.rimGrad.setAttribute("y2", rimY2);
+		}
 
 		const flowPhase = Math.sin(time * 0.55) * 0.5 + 0.5;
 		const flowPoint = isHorizontal(this.edge)
@@ -3030,36 +3162,53 @@ export class DynamicIsland {
 					x: this.edge === "left" ? body.x + body.w : body.x,
 					y: body.y + body.h * flowPhase,
 				};
-		this.flowGrad.setAttribute("cx", `${flowPoint.x}`);
-		this.flowGrad.setAttribute("cy", `${flowPoint.y}`);
+		const flowCx = flowPoint.x.toFixed(1);
+		const flowCy = flowPoint.y.toFixed(1);
+		const flowKey = `${flowCx}|${flowCy}`;
+		if (flowKey !== this.lastFlowKey) {
+			this.lastFlowKey = flowKey;
+			this.flowGrad.setAttribute("cx", flowCx);
+			this.flowGrad.setAttribute("cy", flowCy);
+		}
 
-		this.vector.setAttribute(
-			"viewBox",
-			`0 0 ${this.viewportWidth()} ${this.viewportHeight()}`,
-		);
-		// 两只脚的位置 / 尺寸 / 透明度逐帧写入；内容跟着深度一起显现，收起时先淡掉
+		const viewBox = `0 0 ${this.viewportWidth()} ${this.viewportHeight()}`;
+		if (viewBox !== this.lastViewBox) {
+			this.lastViewBox = viewBox;
+			this.vector.setAttribute("viewBox", viewBox);
+		}
+		// 两只脚的位置 / 尺寸 / 透明度按变化写入；静止收回时整组跳过，避免每帧触发布局
 		const footOpacity = smooth(clamp(footDepth / FOOT_DEPTH, 0, 1));
+		const footOpacityStr = footOpacity.toFixed(3);
 		const placeFoot = (
 			el: HTMLElement | null,
 			rect: { u0: number; u1: number },
+			slot: 0 | 1,
 		): void => {
 			if (!el) return;
-			if (footHoriz) {
-				el.style.left = `${rect.u0.toFixed(2)}px`;
-				el.style.top = `${(this.edge === "top" ? body.y + bodyH : body.y - footDepth).toFixed(2)}px`;
-				el.style.width = `${(rect.u1 - rect.u0).toFixed(2)}px`;
-				el.style.height = `${footDepth.toFixed(2)}px`;
-			} else {
-				el.style.left = `${(this.edge === "left" ? body.x + bodyW : body.x - footDepth).toFixed(2)}px`;
-				el.style.top = `${rect.u0.toFixed(2)}px`;
-				el.style.width = `${footDepth.toFixed(2)}px`;
-				el.style.height = `${(rect.u1 - rect.u0).toFixed(2)}px`;
-			}
-			el.style.opacity = footOpacity.toFixed(3);
-			el.style.setProperty("--di-foot-in", footOpacity.toFixed(3));
+			const left = footHoriz
+				? `${rect.u0.toFixed(2)}px`
+				: `${(this.edge === "left" ? body.x + bodyW : body.x - footDepth).toFixed(2)}px`;
+			const top = footHoriz
+				? `${(this.edge === "top" ? body.y + bodyH : body.y - footDepth).toFixed(2)}px`
+				: `${rect.u0.toFixed(2)}px`;
+			const width = footHoriz
+				? `${(rect.u1 - rect.u0).toFixed(2)}px`
+				: `${footDepth.toFixed(2)}px`;
+			const height = footHoriz
+				? `${footDepth.toFixed(2)}px`
+				: `${(rect.u1 - rect.u0).toFixed(2)}px`;
+			const key = `${left}|${top}|${width}|${height}|${footOpacityStr}`;
+			if (key === this.lastFootKeys[slot]) return;
+			this.lastFootKeys[slot] = key;
+			el.style.left = left;
+			el.style.top = top;
+			el.style.width = width;
+			el.style.height = height;
+			el.style.opacity = footOpacityStr;
+			el.style.setProperty("--di-foot-in", footOpacityStr);
 		};
-		placeFoot(this.footBackEl, footRects[0]);
-		placeFoot(this.footCatEl, footRects[1]);
+		placeFoot(this.footBackEl, footRects[0], 0);
+		placeFoot(this.footCatEl, footRects[1], 1);
 		// 只有真正伸出时才接受点击 / 焦点，收起过程里也不抢事件
 		const footVisible = footDepth > 1;
 		if (footVisible !== this.footVisible) {
@@ -3073,48 +3222,101 @@ export class DynamicIsland {
 		}
 		const contentA = easeOut(clamp(this.contentA.x, 0, 1));
 		const compactA = easeOut(clamp(this.compactA.x, 0, 1));
-		this.content.style.left = `${body.x}px`;
-		this.content.style.top = `${body.y}px`;
-		this.content.style.width = `${bodyW}px`;
-		this.content.style.height = `${bodyH}px`;
+		const contentLeft = `${body.x.toFixed(2)}px`;
+		const contentTop = `${body.y.toFixed(2)}px`;
+		const contentW = `${bodyW.toFixed(2)}px`;
+		const contentH = `${bodyH.toFixed(2)}px`;
+		const contentKey = `${contentLeft}|${contentTop}|${contentW}|${contentH}`;
+		if (contentKey !== this.lastContentKey) {
+			this.lastContentKey = contentKey;
+			this.content.style.left = contentLeft;
+			this.content.style.top = contentTop;
+			this.content.style.width = contentW;
+			this.content.style.height = contentH;
+		}
+		let expandedKey = "";
 		if (this.expandedState) {
 			// wisland _content_rect：展开内容固定为目标尺寸、贴吸附边，只被玻璃形状裁剪，
 			// 不随弹簧尺寸伸缩——否则淡入阶段内容会被过冲 / 回摆反复拉伸挤压（「干硬」的来源）
 			const [tw, th] = this.targetSize();
-			this.expanded.style.left = `${((bodyW - tw) / 2).toFixed(2)}px`;
-			this.expanded.style.top = `${(this.edge === "bottom" && this.mode === "anchored" ? bodyH - th : 0).toFixed(2)}px`;
-			this.expanded.style.width = `${tw}px`;
-			this.expanded.style.height = `${th}px`;
+			const expLeft = `${((bodyW - tw) / 2).toFixed(2)}px`;
+			const expTop = `${(this.edge === "bottom" && this.mode === "anchored" ? bodyH - th : 0).toFixed(2)}px`;
+			const expW = `${tw}px`;
+			const expH = `${th}px`;
+			expandedKey = `${expLeft}|${expTop}|${expW}|${expH}`;
+			if (expandedKey !== this.lastExpandedKey) {
+				this.lastExpandedKey = expandedKey;
+				this.expanded.style.left = expLeft;
+				this.expanded.style.top = expTop;
+				this.expanded.style.width = expW;
+				this.expanded.style.height = expH;
+			}
 		}
-		this.compact.style.opacity = compactA.toFixed(3);
-		this.expanded.style.opacity = contentA.toFixed(3);
-		this.compact.style.pointerEvents = compactA > 0.5 ? "auto" : "none";
-		this.expanded.style.pointerEvents = contentA > 0.5 ? "auto" : "none";
-		this.root.dataset.diNavBottom = this.edge === "bottom" ? "true" : "false";
-		this.root.dataset.edge = this.edge;
+		const compactOpacity = compactA.toFixed(3);
+		if (compactOpacity !== this.lastCompactOpacity) {
+			this.lastCompactOpacity = compactOpacity;
+			this.compact.style.opacity = compactOpacity;
+		}
+		const expandedOpacity = contentA.toFixed(3);
+		if (expandedOpacity !== this.lastExpandedOpacity) {
+			this.lastExpandedOpacity = expandedOpacity;
+			this.expanded.style.opacity = expandedOpacity;
+		}
+		const compactPe = compactA > 0.5 ? "auto" : "none";
+		if (compactPe !== this.lastCompactPe) {
+			this.lastCompactPe = compactPe;
+			this.compact.style.pointerEvents = compactPe;
+		}
+		const expandedPe = contentA > 0.5 ? "auto" : "none";
+		if (expandedPe !== this.lastExpandedPe) {
+			this.lastExpandedPe = expandedPe;
+			this.expanded.style.pointerEvents = expandedPe;
+		}
+		const navBottom = this.edge === "bottom" ? "true" : "false";
+		if (navBottom !== this.lastNavBottom) {
+			this.lastNavBottom = navBottom;
+			this.root.dataset.diNavBottom = navBottom;
+		}
+		if (this.edge !== this.lastEdgeAttr) {
+			this.lastEdgeAttr = this.edge;
+			this.root.dataset.edge = this.edge;
+		}
 
 		// 胶囊跟随目录菜单的悬停项；未悬停时隐藏
 		const menuItem =
-			this.menuHoverIndex >= 0 ? this.menuItems[this.menuHoverIndex] : null;
+			this.expandedState && this.menuHoverIndex >= 0
+				? this.menuItems[this.menuHoverIndex]
+				: null;
 		if (menuItem) {
-			this.pill.style.opacity = "1";
-			this.pill.style.width = `${String(menuItem.offsetWidth)}px`;
-			// 水平贴边时胶囊横向滑动；侧边竖排时改为纵向滑动。
-			// offsetLeft/Top 以 .di-nav__menu 为基准，胶囊的包含块是 .di-nav，
-			// 补上菜单自身的偏移（导航条内边距），否则高亮会整体偏移一格
-			if (isHorizontal(this.edge)) {
-				const menuOffset = this.menu?.offsetLeft ?? 0;
-				this.pill.style.transform = `translateX(${String(menuItem.offsetLeft + menuOffset - 4)}px)`;
-			} else {
-				const menuOffset = this.menu?.offsetTop ?? 0;
-				this.pill.style.transform = `translateY(${String(menuItem.offsetTop + menuOffset - 2)}px)`;
+			const pillKey = `1|${this.menuHoverIndex}|${this.edge}|${expandedKey}`;
+			if (pillKey !== this.lastPillKey) {
+				this.lastPillKey = pillKey;
+				this.pill.style.opacity = "1";
+				this.pill.style.width = `${String(menuItem.offsetWidth)}px`;
+				// 水平贴边时胶囊横向滑动；侧边竖排时改为纵向滑动。
+				// offsetLeft/Top 以 .di-nav__menu 为基准，胶囊的包含块是 .di-nav，
+				// 补上菜单自身的偏移（导航条内边距），否则高亮会整体偏移一格
+				if (isHorizontal(this.edge)) {
+					const menuOffset = this.menu?.offsetLeft ?? 0;
+					this.pill.style.transform = `translateX(${String(menuItem.offsetLeft + menuOffset - 4)}px)`;
+				} else {
+					const menuOffset = this.menu?.offsetTop ?? 0;
+					this.pill.style.transform = `translateY(${String(menuItem.offsetTop + menuOffset - 2)}px)`;
+				}
 			}
-		} else {
+		} else if (this.lastPillKey !== "0") {
+			this.lastPillKey = "0";
 			this.pill.style.opacity = "0";
 		}
-		// 选中项的图标层跟随布局变化重新就位（窗口宽度 / 菜单项位置变了不至于错位）
-		if (this.menuSelectedIndex >= 0) {
-			this.placeMenuIconBox(this.menuItems[this.menuSelectedIndex]);
+		// 选中项的图标层只在展开且布局上下文变化时重新就位，避免收起态每帧强制同步布局
+		if (this.expandedState && this.menuSelectedIndex >= 0) {
+			const iconKey = `${this.menuSelectedIndex}|${this.edge}|${this.layerW}|${this.layerH}|${expandedKey}`;
+			if (iconKey !== this.lastMenuIconKey) {
+				this.lastMenuIconKey = iconKey;
+				this.placeMenuIconBox(this.menuItems[this.menuSelectedIndex]);
+			}
+		} else {
+			this.lastMenuIconKey = "";
 		}
 		// 横竖转场中：收起内容按目标尺寸固定（换向前后会变一次），不跟着本体伸缩
 		if (this.turnStartedAt !== null) this.syncFaceSize();

@@ -91,7 +91,13 @@ const monthNames = Array.from({ length: 12 }, (_, month) =>
 );
 
 const displayName = homeConfig.displayName || homeConfig.name;
-const avatar = siteConfig.avatar.owner ? url(siteConfig.avatar.owner) : "";
+// 头像与横幅同规则：远程 URL 原样用，套 url() 会拼成站内 404 路径
+const avatarRaw = siteConfig.avatar.owner || "";
+const avatar = avatarRaw.startsWith("http")
+	? avatarRaw
+	: avatarRaw
+		? url(avatarRaw)
+		: "";
 // 个人名片横幅：public 绝对路径 / 远程 URL 直接用；留空则回退为头像做背景
 const bannerRaw = homeConfig.avatarBanner || "";
 const banner = bannerRaw.startsWith("http")
@@ -387,10 +393,10 @@ const initialPageKind =
 							<!-- 左侧：个人名片（照片墙 banner + 居中头像 + 名字职业 + 社交） -->
 							<div class="di-profile-card">
 								<div class="di-profile-card__banner" aria-hidden="true">
-									{banner ? <img src={banner} alt="" /> : <img src={avatar} alt="" class="di-profile-card__banner-fallback" />}
+									{banner ? <img src={banner} alt="" /> : <img src={avatar} alt="" class="di-profile-card__banner-fallback" loading="lazy" decoding="async" />}
 								</div>
 								<a class="di-profile__avatar" href={aboutUrl} aria-label={i18n(I18nKey.about)}>
-									{avatar ? <img src={avatar} alt="" /> : <span>{displayName.slice(0, 1)}</span>}
+									{avatar ? <img src={avatar} alt="" loading="lazy" decoding="async" /> : <span>{displayName.slice(0, 1)}</span>}
 									<!-- 悬停遮罩：头像本身就是关于页入口，与资料卡保持一致的反馈 -->
 									<span class="di-profile__avatar-mask" aria-hidden="true">{i18n(I18nKey.about)}</span>
 								</a>

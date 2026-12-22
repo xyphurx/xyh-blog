@@ -13,11 +13,11 @@ export const fontConfig = {
 	// 也可以使用本地字体文件，需自行进行字体子集化处理，否则会因为字体文件庞大增加带宽负担导致页面加载缓慢甚至无法加载
 	// 如果进行字体子集化处理，会导致动态内容（如评论，Bangumi等）无法正确显示字体，因此不推荐使用本地字体文件
 	fonts: {
-		// 霞鹜文楷屏幕阅读版（按需分片加载）
+		// 霞鹜文楷屏幕阅读版（按需分片加载；直连所需字族的 result.css，避免入口 style.css 串行 @import 其余三份未用字族）
 		"lxgw-wenkai-screen": {
 			id: "lxgw-wenkai-screen",
 			name: "霞鹜文楷",
-			src: "https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-web/style.css",
+			src: "https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-web/lxgwwenkaiscreen/result.css",
 			family: "LXGW WenKai Screen",
 			display: "swap" as const,
 		},

@@ -70,7 +70,10 @@ const fontFamilyStyle = generateFontFamilyStyle();
       return (
         <>
           <link rel="preconnect" href={origin} crossorigin />
-          <link rel="stylesheet" href={font.src} />
+          {/* 外部字体样式表异步生效：不阻塞首次绘制，preload 保持同刻发起下载，配合 font-display: swap 无损提速 */}
+          <link rel="preload" as="style" href={font.src} />
+          <link rel="stylesheet" href={font.src} media="print" onload="this.setAttribute('media','all')" />
+          <noscript><link rel="stylesheet" href={font.src} /></noscript>
         </>
       );
     } else if (font.src.endsWith('.css')) {
@@ -154,14 +157,16 @@ const fontFamilyStyle = generateFontFamilyStyle();
 <script>
   // 字体加载优化和错误处理
   if (document.fonts && typeof document.fonts.ready !== "undefined") {
+    const notifyFontsLoaded = () => {
+      document.dispatchEvent(new CustomEvent("fontsLoaded"));
+    };
     document.fonts.ready
-      .then(() => {
-        // 触发自定义事件，通知字体加载完成
-        document.dispatchEvent(new CustomEvent("fontsLoaded"));
-      })
+      .then(notifyFontsLoaded)
       .catch((error: Error) => {
         console.warn("Font loading failed:", error);
       });
+    // 异步样式表切换为 media="all" 后才拉取的分片字体，就绪时补发一次通知
+    document.fonts.addEventListener?.("loadingdone", notifyFontsLoaded);
   }
 
 </script>
