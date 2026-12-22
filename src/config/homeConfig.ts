@@ -77,48 +77,43 @@ export const homeConfig: HomeConfig = {
 		enabled: true,
 		reveal: {
 			backgroundImage: "/assets/images/home-blinds/act1/1.webp",
-			// 第一幕：介绍个人技术站的正文。花括号包裹的词会以主题色高亮，
-			// 普通词随滚动逐个消失，剩下的技术栈词再飞向中央列表；花括号内不要换行。
+			// 第一幕：介绍个人日常与兴趣的正文。花括号包裹的词会以主题色高亮，
+			// 普通词随滚动逐个消失，剩下的关键词再飞向中央列表；花括号内不要换行。
 			intro: {
-				text: "最早学的是 {JAVA}，后来顺手会一点 {DOCKER}，为了做全栈又开始碰 {VUE}。上班写得最多的却是几百行又长又臭的 {MYSQL}，维护起来像考古，改一行都怕把线上送走。2026 年 AI 发展太快了，为避免现在就被创飞，现在也开始深入 {PYTHON} 和 {AI AGENT} 的学习。技术栈越学越杂，头发越来越少。",
-				// 技术栈图标与胶囊主色，键名与正文高亮词一致
+				text: "平时最大的正事，是认真地 {玩游戏}，顺便钻研一下 {AI绘图}，把脑海里的画面一点点搓出来。剩下的时间多半在 {折腾博客}，修修这里、改改那里，慢吞吞地把小屋拾掇成喜欢的样子。如果哪天没更新，那大概率是在认真 {发呆}。",
+				// 关键词图标与胶囊主色，键名与正文高亮词一致
 				skills: {
-					JAVA: { icon: "fa7-brands:java", color: "#e76f51" },
-					DOCKER: { icon: "fa7-brands:docker", color: "#2496ed" },
-					VUE: { icon: "fa7-brands:vuejs", color: "#42b883" },
-					MYSQL: { icon: "material-symbols:database", color: "#00758f" },
-					"AI AGENT": {
-						icon: "andrsrxn:agent",
-						color: "#14b8a6",
-					},
-					PYTHON: { icon: "fa7-brands:python", color: "#3776ab" },
+					玩游戏: { icon: "fa7-solid:gamepad", color: "#5b8cc9" },
+					AI绘图: { icon: "fa7-solid:wand-magic-sparkles", color: "#d9738c" },
+					折腾博客: { icon: "material-symbols:edit-note", color: "#3d9e90" },
+					发呆: { icon: "fa7-solid:cloud", color: "#7e82c8" },
 				},
 				// 图片垂直展开时左上角的「以」、右下角的「及」
 				also: { left: "以", right: "及" },
 				// 图片放大后贴着图片弹入的三个批注气泡
 				aside: [
-					{ text: "还染上了AI绘图", side: "top-left" },
-					{ text: "佬，KKT，球画师串😍", side: "bottom-left" },
+					{ text: "也在偷偷练 AI 绘图", side: "top-left" },
+					{ text: "这张画了好久才顺眼一点", side: "bottom-left" },
 					{
-						text: "佬，有原图吗，怎么画得如此美味👍",
+						text: "如果发呆也能存档就好了",
 						side: "right",
 					},
 				],
 			},
-			// 第一幕两侧时间轴（与正文配置分开）：按年份轮询展示技术栈学习路线，
+			// 第一幕两侧时间轴（与正文配置分开）：按顺序轮询展示日常轨迹，
 			// 随滚动从视口底部滑到顶部，可自由增减条数
 			timeline: [
 				{
-					label: "JAVA 全家桶",
-					year: "2024 · Redis / Spring / MongoDB / Oracle",
+					label: "游戏日常",
+					year: "日常 · 通关、截图、收集好风景",
 				},
 				{
-					label: "VUE 前端",
-					year: "2025 · Vue / Vite / Pinia",
+					label: "AI 绘图",
+					year: "练习 · 调提示词、攒喜欢的图",
 				},
 				{
-					label: "PYTHON 学习",
-					year: "2026 · Python / AI Agent",
+					label: "小屋建设",
+					year: "2026 · 慢慢折腾、认真记录",
 				},
 			],
 		},
