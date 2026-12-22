@@ -102,12 +102,12 @@ const sceneDate = item.date
 			<!-- 首幕纸边从收缩中的照片背后展开。 -->
 			<span class="home-blinds-scene__paper" aria-hidden="true"></span>
 			<div class="home-blinds-scene__frame" data-scene-frame>
+				{/* 全部交由控制器观察整层后按需补 src：首屏建 pin 前整层紧贴视口，
+				    原生 lazy 会被浏览器提前拉取，和首屏主图抢带宽 */}
 				<img
 					class="home-blinds-scene__image"
-					src={index === 0 ? undefined : item.image}
-					data-home-blinds-src={index === 0 ? item.image : undefined}
+					data-home-blinds-src={item.image}
 					alt={item.alt}
-					loading={index === 0 ? undefined : "lazy"}
 					decoding="async"
 				/>
 			</div>

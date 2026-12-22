@@ -36,33 +36,39 @@ type SetupContext = {
 
 const DESKTOP_MEDIA_QUERY = "(min-width: 769px)";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-const BLIND_COUNT = 8;
-const BLIND_STAGGER_SHARE = 0.52;
 const REVEAL_CATCH_UP_DURATION = 1.02;
 const STAGE_MIN_DURATION = 0.14;
 /* 一次跨度再大也在这个时长内收尾，减速曲线前段本来就快，不必拖长 */
 const STAGE_MAX_DURATION = 0.62;
-/* 第一幕滚动区间（0～1 对应「遮罩揭开 → 图片交给首张明信片」）：
-   遮罩退场 → 正文逐词消失、技术栈飞入列表 →
-   图片从两半列表的缝隙里横向展开 → 纵向张开 → 扩张 → 收进明信片图框。
-   每段占多少滚动由「这一段有多少动作」决定：正文、碎片这类连续运动给长，
-   淡入淡出与交接给短，避免「滚半屏没动静、再滚一下连跳三拍」。 */
-const ENTRY_END = 0.07;
-/** 站点数据交接后的磨砂百叶揭示：横条从下往上错峰打开 */
-const GLASS_OPEN_START = 0.07;
-const GLASS_OPEN_END = 0.18;
-const INTRO_START = 0.22;
-const INTRO_END = 0.46;
-const LINE_START = 0.49;
-const LINE_END = 0.555;
-const OPEN_START = 0.555;
-const OPEN_END = 0.675;
-/** 竖向扩张到 1/3、左右「以 / 及」入场时，技术栈就开始缩成横排 */
-const ROW_START = 0.6;
-const ROW_END = 0.765;
+/* 第一幕滚动区间（0～1 对应 4 屏滚动，前 1 屏 0～0.25 对应上方数据导览层滚出视口）：
+   导览层退场期间正文紧随其底边下方顺势上移、淡入并柔焦渐清，平滑减速停在视口正中（0～0.25）→
+   短暂停驻（0.25～0.27）→ 普通词逐字消失、关键词飞入列表（0.27～0.49）→
+   图片横向展开 → 纵向张开 → 胶囊横排 → 收进明信片图框。 */
+/** 正文在导览层退场区间内的淡入起点 / 终点与柔焦渐清终点（相对 0～1 退场进度） */
+const STATEMENT_FADE_START = 0.04;
+const STATEMENT_FADE_END = 0.38;
+const STATEMENT_BLUR_END = 0.42;
+/** 正文初始柔焦半径（px）；渐清归零后摘掉 filter，避免稳态逐帧重绘 */
+const STATEMENT_ENTER_BLUR = 6;
+/** 正文顶边与导览层底边之间保持的最小呼吸间距（按视口高度缩放并限幅） */
+const STATEMENT_SAFE_GAP_RATIO = 0.055;
+const STATEMENT_SAFE_GAP_MIN = 40;
+const STATEMENT_SAFE_GAP_MAX = 64;
+/** 减速曲线有效行程比上下限：保证起步约 1:1 跟随页面滚动、末段零速度软着陆 */
+const STATEMENT_CURVE_MIN_RATIO = 0.52;
+const STATEMENT_CURVE_MAX_RATIO = 0.9;
+const INTRO_START = 0.27;
+const INTRO_END = 0.49;
+const LINE_START = 0.515;
+const LINE_END = 0.575;
+const OPEN_START = 0.575;
+const OPEN_END = 0.685;
+/** 竖向扩张到 1/3、左右「以 / 及」入场时，关键词就开始缩成横排 */
+const ROW_START = 0.615;
+const ROW_END = 0.77;
 /** 三颗批注气泡错峰入场：同一帧一起弹出来，才是「突兀」的根源 */
-const ASIDE_ENTER_START = 0.665;
-const ASIDE_ENTER_END = 0.81;
+const ASIDE_ENTER_START = 0.675;
+const ASIDE_ENTER_END = 0.815;
 /** 留一小段静止区间，等全部字就位后再统一退场，避免末尾抖动 */
 const EXIT_START = 0.85;
 const EXIT_END = 0.905;
@@ -138,27 +144,6 @@ function easeOutBack(value: number): number {
 
 function progressBetween(value: number, start: number, end: number): number {
 	return clamp((value - start) / (end - start), 0, 1);
-}
-
-/** 让同一块遮罩在左边缘串起各横条，整层只需一个 clip-path。 */
-function renderShutter(element: HTMLElement, progress: number): void {
-	element.style.visibility = progress === 1 ? "hidden" : "visible";
-	if (progress === 0 || progress === 1) {
-		element.style.clipPath = "none";
-		return;
-	}
-
-	const points = Array.from({ length: BLIND_COUNT }, (_, index) => {
-		const delay =
-			((BLIND_COUNT - 1 - index) / (BLIND_COUNT - 1)) * BLIND_STAGGER_SHARE;
-		const open = smoothstep(
-			clamp((progress - delay) / (1 - BLIND_STAGGER_SHARE), 0, 1),
-		);
-		const top = (index / BLIND_COUNT) * 100;
-		const bottom = ((index + 1 - open) / BLIND_COUNT) * 100;
-		return `0 ${top}%, 100% ${top}%, 100% ${bottom}%, 0 ${bottom}%`;
-	});
-	element.style.clipPath = `polygon(${points.join(", ")})`;
 }
 
 function selectRequired<T extends Element>(
@@ -244,11 +229,6 @@ function setupScenes(
 		portal,
 		"[data-scenes-portal-image]",
 	);
-	const entryShutter = selectRequired<HTMLElement>(
-		stage,
-		"[data-blinds-entry-shutter]",
-	);
-	const glass = selectRequired<HTMLElement>(stage, "[data-reveal-glass]");
 	const backdrop = selectRequired<HTMLElement>(stage, "[data-blinds-backdrop]");
 	const scenes = Array.from(
 		section.querySelectorAll<HTMLElement>("[data-home-blinds-scene]"),
@@ -530,12 +510,7 @@ function setupScenes(
 	 * 之后只做垂直扩张，长到完整 hero 图片时左右「以 / 及」退场；
 	 * 技术栈随后缩成图片上下的两行，最后所有字朝图片掉落，图片再收进明信片。
 	 */
-	const renderBackdrop = (progress: number): void => {
-		const entry = progressBetween(progress, 0, ENTRY_END);
-		const opening = progressBetween(progress, GLASS_OPEN_START, GLASS_OPEN_END);
-		renderShutter(entryShutter, entry);
-		renderShutter(glass, opening);
-
+	const renderBackdrop = (progress: number, entry: IntroEntryState): void => {
 		// 纸面出现前把纯色底让开，下方 sticky 的首张明信片才能接上
 		const backdropOpacity =
 			1 - smoothstep(progressBetween(progress, EXIT_START, PAPER_START + 0.01));
@@ -574,7 +549,7 @@ function setupScenes(
 		stage.style.setProperty("--home-blinds-image-half", `${width / 2}px`);
 		stage.style.setProperty("--home-blinds-image-height", `${height}px`);
 		stage.style.setProperty("--home-blinds-image-center", `${centerY}px`);
-		intro.render(progress, centerY, height);
+		intro.render(progress, centerY, height, entry);
 	};
 
 	const renderDecoration = (position: number, outro: number): void => {
@@ -678,22 +653,38 @@ function setupScenes(
 		}
 	};
 
+	let rawEntryProgress = 0;
+	let renderedRawEntryProgress = Number.NaN;
+	let rawDataLayerBottom = 0;
+	let entryShare = 0.25;
+
 	function renderStage(force = false): void {
 		if (signal.aborted) return;
 		const position = stageMotion.progress;
+		// 导览层仍在视口内时必须随原生滚动实时刷新，否则快速回滚时导览层底边可能压过正文
+		const entryGuardActive =
+			rawEntryProgress !== renderedRawEntryProgress &&
+			(rawEntryProgress < 1 || renderedRawEntryProgress < 1);
 		if (
 			!force &&
 			position === renderedProgress &&
+			!entryGuardActive &&
 			isInView === wasInView &&
 			(position >= PHOTO_HANDOFF || viewportTop === renderedViewportTop)
 		)
 			return;
 		renderedProgress = position;
+		renderedRawEntryProgress = rawEntryProgress;
 		renderedViewportTop = viewportTop;
 		const showingBackdrop = isInView && position < PHOTO_HANDOFF;
 		stage.style.opacity = showingBackdrop ? "1" : "0";
 		stage.style.visibility = showingBackdrop ? "visible" : "hidden";
-		if (showingBackdrop) renderBackdrop(position);
+		if (showingBackdrop)
+			renderBackdrop(position, {
+				entryShare,
+				rawEntryProgress,
+				dataLayerBottom: rawDataLayerBottom,
+			});
 		if (!isInView && !wasInView && !force) return;
 		wasInView = isInView;
 
@@ -750,6 +741,15 @@ function setupScenes(
 		isInView = scroll > trigger.start && scroll < trigger.end;
 		const gallery = progressBetween(scroll, galleryStart, galleryEnd);
 		const reveal = progressBetween(scroll, trigger.start, galleryStart);
+		const stageHeight = Math.max(1, sizes.stageHeight);
+		const act1Distance = Math.max(1, galleryStart - trigger.start);
+		entryShare = clamp(stageHeight / act1Distance, 0.05, 1);
+		rawEntryProgress = progressBetween(
+			scroll,
+			trigger.start,
+			trigger.start + stageHeight,
+		);
+		rawDataLayerBottom = Math.max(0, stageHeight - (scroll - trigger.start));
 		let target = reveal;
 		if (gallery > 0) {
 			target =
@@ -876,15 +876,30 @@ function setupScenes(
 	};
 }
 
+type IntroEntryState = {
+	/** 第一幕总进度中「导览层一屏退场」所占份额（常规为 0.25） */
+	entryShare: number;
+	/** 原生滚动在导览层退场区间内的实时进度（0～1） */
+	rawEntryProgress: number;
+	/** 导览层底边当前在视口内的纵坐标（px，已完全滚出顶部时为 0） */
+	dataLayerBottom: number;
+};
+
 type IntroController = {
 	/** 量一次技术栈 FLIP 终点、横排终点与两侧时间轴行距，返回列表空隙中线 y */
 	measure: () => number;
-	render: (progress: number, imageCenter: number, imageHeight: number) => void;
+	render: (
+		progress: number,
+		imageCenter: number,
+		imageHeight: number,
+		entry: IntroEntryState,
+	) => void;
 	destroy: () => void;
 };
 
 /**
- * 第一幕技术陈述：正文固定不动，普通词按阅读顺序逐个消失；
+ * 第一幕技术陈述：正文随导览层退场从其底边下方顺势上移、淡入并柔焦渐清，
+ * 平滑减速停在视口正中后，普通词按阅读顺序逐个消失；
  * 全部消失后，主题色技术栈从正文原位飞向中央列表（FLIP）。
  * 图片张开后，两半列表被推向上下两侧；图片放大成 hero 尺寸时，
  * 技术栈再缩成图片上下的两行横排，左右 AI/绘图从上下弹入，
@@ -893,6 +908,14 @@ type IntroController = {
 function setupIntro(context: SetupContext): IntroController {
 	const { root, gsap } = context;
 	const intro = selectRequired<HTMLElement>(root, "[data-home-blinds-intro]");
+	const statement = selectRequired<HTMLElement>(
+		intro,
+		"[data-intro-statement]",
+	);
+	const paragraph = selectRequired<HTMLElement>(
+		statement,
+		"[data-intro-paragraph]",
+	);
 	const normalWords = Array.from(
 		intro.querySelectorAll<HTMLElement>("[data-intro-word]"),
 	);
@@ -943,6 +966,17 @@ function setupIntro(context: SetupContext): IntroController {
 	let renderedIntro = Number.NaN;
 	/** 「以 / 及」上一次写进 filter 的模糊半径，避免稳态逐帧重绘大字号字形 */
 	const alsoBlur: number[] = [];
+	/** 正文入场几何（全部在 measure() 归零状态下测得，确保 FLIP 源位置精确无偏） */
+	let statementRestTop = 0;
+	let statementSafeGap = STATEMENT_SAFE_GAP_MIN;
+	let statementTravelY = 0;
+	let statementCurveRatio = 0.7;
+	let statementCurvePower = 1 / (1 - statementCurveRatio);
+	/** 正文样式缓存：落定居中后零 DOM 写入，归零后摘掉 filter 与 transform */
+	let statementVisible: boolean | null = null;
+	let statementOpacity = "";
+	let statementTransform = "";
+	let statementBlur = Number.NaN;
 
 	gsap.set(intro, { autoAlpha: 1 });
 	gsap.set(normalWords, { autoAlpha: 1 });
@@ -988,13 +1022,43 @@ function setupIntro(context: SetupContext): IntroController {
 	motion.duration(1);
 
 	const measure = (): number => {
-		// 先清掉上一轮 FLIP / 横排位移，否则量到的源位置会包含 transform
+		// 先清掉上一轮入场位移与 FLIP / 横排位移，否则量到的源位置会包含 transform
+		statement.style.transform = "";
+		statementVisible = null;
+		statementOpacity = "";
+		statementTransform = "";
+		statementBlur = Number.NaN;
 		gsap.set(keyWords, { x: 0, y: 0, scale: 1 });
 		gsap.set(halves, { x: 0, y: 0 });
 		gsap.set(items, { x: 0, y: 0, scale: 1, opacity: 1 });
 
 		const introRect = intro.getBoundingClientRect();
+		const paragraphRect = paragraph.getBoundingClientRect();
 		trackHeight = introRect.height;
+		statementRestTop = Math.max(0, paragraphRect.top - introRect.top);
+		// 导览层底部虚线外还有内边距，再留一段呼吸缝：既不裁字、也不留大片空白；
+		// 视口偏矮时按居中顶边距收紧，保证安全距不超过居中后的自然顶距。
+		const idealGap = clamp(
+			trackHeight * STATEMENT_SAFE_GAP_RATIO,
+			STATEMENT_SAFE_GAP_MIN,
+			STATEMENT_SAFE_GAP_MAX,
+		);
+		statementSafeGap = Math.min(idealGap, Math.max(20, statementRestTop * 0.6));
+		// 导览层满屏（s = 0）时正文停在视口底边下方 statementSafeGap 处，
+		// 随导览层向上滚出一屏走完这段行程并零速度停在视口正中。
+		statementTravelY = Math.max(
+			0,
+			trackHeight - statementRestTop + statementSafeGap,
+		);
+		statementCurveRatio =
+			trackHeight > 0
+				? clamp(
+						statementTravelY / trackHeight,
+						STATEMENT_CURVE_MIN_RATIO,
+						STATEMENT_CURVE_MAX_RATIO,
+					)
+				: 0.7;
+		statementCurvePower = 1 / (1 - statementCurveRatio);
 		const firstRow = timelineItems[0];
 		const secondRow = timelineItems[1];
 		rowGap =
@@ -1062,11 +1126,72 @@ function setupIntro(context: SetupContext): IntroController {
 		return gapY;
 	};
 
+	/**
+	 * 正文入场位移曲线：速度从起步的 1:1 跟随页面滚动平滑衰减到末段 0，
+	 * 全程上移速度不快于导览层，因此正文与导览层底边间距单调递增、自然无折点地停在正中。
+	 */
+	const evalEntryOffsetY = (t: number): number => {
+		if (t >= 1 || statementTravelY <= 0) return 0;
+		if (t <= 0) return statementTravelY;
+		const r = statementCurveRatio;
+		const fraction = 1 - t / r + ((1 - r) / r) * t ** statementCurvePower;
+		return Math.max(0, statementTravelY * fraction);
+	};
+
 	const render = (
 		progress: number,
 		imageCenter: number,
 		imageHeight: number,
+		entry: IntroEntryState,
 	): void => {
+		const smoothEntry = clamp(progress / entry.entryShare, 0, 1);
+		const rawEntry = clamp(entry.rawEntryProgress, 0, 1);
+		const curveOffsetY = evalEntryOffsetY(smoothEntry);
+		// 快速上滚回导览层时，原生导览层底边同步下压，用实时底边抬高安全下限把正文顺势推在下方，
+		// 杜绝 quickTo 追赶延迟期间出现导览层底边裁字。
+		const safeFloorOffsetY =
+			entry.dataLayerBottom > 0
+				? Math.max(
+						0,
+						entry.dataLayerBottom + statementSafeGap - statementRestTop,
+					)
+				: 0;
+		const offsetY = Math.max(curveOffsetY, safeFloorOffsetY);
+		const effectiveEntry = Math.min(smoothEntry, rawEntry);
+		const alpha = smoothstep(
+			progressBetween(effectiveEntry, STATEMENT_FADE_START, STATEMENT_FADE_END),
+		);
+		const focus = smoothstep(
+			progressBetween(effectiveEntry, STATEMENT_FADE_START, STATEMENT_BLUR_END),
+		);
+		const visible = alpha > 0.001;
+		if (visible !== statementVisible) {
+			statementVisible = visible;
+			statement.style.visibility = visible ? "visible" : "hidden";
+		}
+		const nextOpacity = visible
+			? alpha >= 0.9995
+				? "1"
+				: alpha.toFixed(4)
+			: "0";
+		if (nextOpacity !== statementOpacity) {
+			statementOpacity = nextOpacity;
+			statement.style.opacity = nextOpacity;
+		}
+		const nextTransform =
+			offsetY > 0.05 ? `translate3d(0, ${offsetY.toFixed(2)}px, 0)` : "";
+		if (nextTransform !== statementTransform) {
+			statementTransform = nextTransform;
+			statement.style.transform = nextTransform;
+		}
+		const blur = visible
+			? Math.round((1 - focus) * STATEMENT_ENTER_BLUR * 2) / 2
+			: 0;
+		if (blur !== statementBlur) {
+			statementBlur = blur;
+			statement.style.filter = blur > 0 ? `blur(${blur}px)` : "";
+		}
+
 		const text = progressBetween(progress, INTRO_START, INTRO_END);
 		if (text !== renderedIntro) {
 			renderedIntro = text;
@@ -1187,6 +1312,10 @@ function setupIntro(context: SetupContext): IntroController {
 	const destroy = (): void => {
 		motion.kill();
 		gsap.killTweensOf([...normalWords, ...keyWords, ...items, ...halves]);
+		statement.style.opacity = "";
+		statement.style.visibility = "";
+		statement.style.transform = "";
+		statement.style.filter = "";
 		gsap.set(intro, { autoAlpha: 0 });
 	};
 
@@ -1268,10 +1397,29 @@ async function initializeHomeBlinds(root: HTMLElement, generation: number) {
 		throw error;
 	}
 
-	// 字体替换会改变正文换行与列表行高，列表缝隙和图片几何都要重新量一次
-	void document.fonts.ready.then(() => {
+	// 字体替换会改变正文换行与列表行高，列表缝隙和图片几何都要重新量一次。
+	// 分片字体（20+ woff2）会在短时间内多次触发 loadingdone，防抖合并为一次 refresh
+	let fontRefreshTimer = 0;
+	const refreshAfterFonts = () => {
 		if (!abortController.signal.aborted && root.isConnected)
 			requestScrollTriggerRefresh(ScrollTrigger);
+	};
+	const scheduleFontRefresh = () => {
+		if (fontRefreshTimer) window.clearTimeout(fontRefreshTimer);
+		fontRefreshTimer = window.setTimeout(() => {
+			fontRefreshTimer = 0;
+			refreshAfterFonts();
+		}, 180);
+	};
+	cleanups.push(() => {
+		if (fontRefreshTimer) {
+			window.clearTimeout(fontRefreshTimer);
+			fontRefreshTimer = 0;
+		}
+	});
+	void document.fonts.ready.then(refreshAfterFonts);
+	document.fonts.addEventListener?.("loadingdone", scheduleFontRefresh, {
+		signal: abortController.signal,
 	});
 
 	root.dataset.homeBlindsReady = "ready";

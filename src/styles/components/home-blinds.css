@@ -3,6 +3,15 @@
    ============================================ */
 
 .home-blinds {
+	/* 第一幕中英混排统一沿用站点已加载的自定义字体，并配干净的无衬线中文回退，
+	   避免走 monospace 在 Windows 下落到细瘦锯齿的宋体（SimSun） */
+	--home-blinds-intro-font:
+		var(--font-family-custom, "LXGW WenKai Screen"),
+		"PingFang SC",
+		"Hiragino Sans GB",
+		"Microsoft YaHei",
+		"Noto Sans SC",
+		var(--font-family-fallback, system-ui, -apple-system, sans-serif);
 	position: relative;
 	z-index: 1;
 	width: 100vw;
@@ -92,23 +101,6 @@
 	will-change: transform;
 }
 
-/* 百叶揭示：和页面背景同色，横条从下往上错峰揭开，不做磨砂。 */
-.home-blinds__reveal-glass {
-	position: absolute;
-	inset: 0;
-	z-index: 4;
-	background: var(--page-bg);
-	visibility: hidden;
-}
-
-.home-blinds__entry-shutter {
-	position: absolute;
-	inset: 0;
-	z-index: 6;
-	background: var(--page-bg);
-	visibility: hidden;
-}
-
 .home-blinds__portal,
 .home-blinds-scenes__track {
 	position: absolute;
@@ -152,10 +144,9 @@
 	inset: 0;
 	z-index: 0;
 	color: color-mix(in srgb, var(--deep-text) 80%, transparent);
-	font-family: var(--font-mono, ui-monospace, monospace);
-	letter-spacing: 0.08em;
-	line-height: 1.15;
-	text-transform: uppercase;
+	font-family: var(--home-blinds-intro-font);
+	letter-spacing: 0.05em;
+	line-height: 1.35;
 	will-change: opacity;
 }
 
@@ -200,11 +191,13 @@
 }
 
 .home-blinds-intro__timeline-year {
-	opacity: 0.68;
+	font-weight: 500;
+	opacity: 0.72;
 	font-variant-numeric: tabular-nums;
 }
 
-/* 正文：居中且固定不动；行宽收窄，让行数与参考站点接近 */
+/* 正文：导览层上滚时从其底边下方顺势滑入并柔焦渐清，平滑减速落位到视口正中；
+   初始隐藏，避免导览层尚未移动时提前露字 */
 .home-blinds-intro__statement {
 	position: absolute;
 	inset: 0;
@@ -213,31 +206,32 @@
 	align-items: center;
 	justify-content: center;
 	padding: 0 clamp(1.5rem, 7vw, 9rem);
+	opacity: 0;
+	visibility: hidden;
 }
 
 .home-blinds-intro__paragraph {
 	width: min(56rem, 46vw);
 	margin: 0;
 	color: var(--deep-text);
-	font-family: "MiSans", "PingFang SC", "Microsoft YaHei", "Noto Sans SC",
-		sans-serif;
+	font-family: var(--home-blinds-intro-font);
 	font-size: clamp(1.3rem, min(2.4vw, 3.4vh), 2.6rem);
 	font-weight: 500;
-	letter-spacing: 0.015em;
-	line-height: 1.5;
+	letter-spacing: 0.02em;
+	line-height: 1.58;
 	text-align: left;
 	text-wrap: pretty;
 }
 
 .home-blinds-intro__word {
-	/* 普通词退场时会缩小，需要 inline-block 才能应用 transform */
+	/* 普通词退场时会缩小，需要 inline-block 才能应用 transform；
+	   不给上百个单字 span 常驻 will-change，避免首屏创建上百个合成层拖慢全页 Layerize */
 	display: inline-block;
 	transform-origin: 50% 50%;
 	white-space: pre-wrap;
-	will-change: opacity, transform;
 }
 
-/* 高亮词要做 FLIP 位移动画，单独恢复成 inline-block */
+/* 高亮词要做 FLIP 位移动画，排布参数与下方竖排列表完全一致，确保飞抵交接无跳动 */
 .home-blinds-intro__word--key {
 	display: inline-flex;
 	/* inline-flex 的基线默认取第一个 flex 项的底边（也就是图标底边），
@@ -245,11 +239,10 @@
 	align-items: baseline;
 	gap: 0.22em;
 	color: var(--article-title-marker);
-	font-family: "JetBrains Mono Variable", var(--font-mono, ui-monospace), monospace;
+	font-family: var(--home-blinds-intro-font);
 	font-weight: 700;
-	letter-spacing: 0.02em;
-	line-height: 1.08;
-	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	line-height: 1.22;
 	vertical-align: baseline;
 	transform-origin: 50% 50%;
 	will-change: transform, opacity;
@@ -259,7 +252,7 @@
 .home-blinds-intro__skill-icon {
 	width: 0.85em;
 	height: 0.85em;
-	padding: 0.22em;
+	padding: 0.18em;
 	box-sizing: content-box;
 	flex: none;
 	/* 不参与基线对齐：否则它的底边会成为整词的基线，把文字顶上去 */
@@ -305,18 +298,17 @@
 	z-index: 0;
 	display: inline-flex;
 	align-items: center;
-	gap: 0.28em;
+	gap: 0.22em;
 	color: color-mix(
 		in srgb,
 		#fff calc(var(--row-capsule, 0) * 100%),
 		var(--article-title-marker)
 	);
-	font-family: "JetBrains Mono Variable", var(--font-mono, ui-monospace), monospace;
+	font-family: var(--home-blinds-intro-font);
 	font-size: var(--home-blinds-intro-item-size);
 	font-weight: 700;
-	letter-spacing: 0.02em;
-	line-height: 1.08;
-	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	line-height: 1.22;
 	white-space: nowrap;
 	transform-origin: 50% 50%;
 	will-change: transform, opacity;
@@ -326,7 +318,7 @@
 .home-blinds-intro__item::before {
 	content: "";
 	position: absolute;
-	inset: -0.3em -0.55em;
+	inset: -0.26em -0.62em;
 	z-index: -1;
 	background: var(--skill-color, var(--article-title-marker));
 	border: 2px solid
@@ -372,14 +364,13 @@
 .home-blinds-intro__row-word {
 	display: inline-flex;
 	align-items: center;
-	gap: 0.28em;
+	gap: 0.22em;
 	color: var(--article-title-marker);
-	font-family: "JetBrains Mono Variable", var(--font-mono, ui-monospace), monospace;
+	font-family: var(--home-blinds-intro-font);
 	font-size: var(--home-blinds-intro-row-size);
 	font-weight: 700;
 	letter-spacing: 0.04em;
-	line-height: 1.1;
-	text-transform: uppercase;
+	line-height: 1.22;
 	white-space: nowrap;
 }
 
@@ -388,15 +379,14 @@
 	position: absolute;
 	z-index: 4;
 	color: var(--deep-text);
-	font-family:
-		"JetBrains Mono Variable", "PingFang SC", "Microsoft YaHei", monospace;
+	font-family: var(--home-blinds-intro-font);
 	/* 字号约为图片当前垂直高度的 1/3，随图片扩张和视口尺寸响应 */
 	font-size: clamp(
 		3rem,
 		calc(var(--home-blinds-image-height, 30vh) / 3),
 		20rem
 	);
-	font-weight: 800;
+	font-weight: 700;
 	letter-spacing: 0.04em;
 	line-height: 1;
 	opacity: 0;
@@ -431,7 +421,7 @@
 	max-width: min(15rem, 24vw);
 	padding: 0.7rem 1rem;
 	color: var(--deep-text);
-	font-family: "MiSans", "PingFang SC", "Microsoft YaHei", sans-serif;
+	font-family: var(--home-blinds-intro-font);
 	font-size: clamp(0.9rem, 1.1vw, 1.1rem);
 	font-weight: 600;
 	line-height: 1.55;
