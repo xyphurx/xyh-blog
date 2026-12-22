@@ -1,0 +1,84 @@
+/* 首页底部常驻立牌浮层：第二页动效结束后立起，贯穿后续滚动区间。 */
+
+.home-stands {
+	--home-stands-height: min(24vh, 15rem);
+	--home-stands-width: min(24vw, 13rem);
+	position: fixed;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 45;
+	height: var(--home-stands-height);
+	overflow: hidden;
+	pointer-events: none;
+	perspective: 900px;
+	visibility: hidden;
+	transition: visibility 0s linear 0.55s;
+}
+
+.home-stands[data-home-stands-active="true"] {
+	visibility: visible;
+	transition: visibility 0s linear 0s;
+}
+
+.home-stands__track {
+	position: absolute;
+	inset: 0;
+}
+
+.home-stands__item {
+	position: absolute;
+	bottom: 0;
+	left: 0;
+	width: max-content;
+	pointer-events: none;
+	touch-action: pan-y;
+	cursor: grab;
+	user-select: none;
+	will-change: transform;
+}
+
+.home-stands[data-home-stands-active="true"] .home-stands__item {
+	pointer-events: auto;
+}
+
+.home-stands__item.is-dragging {
+	cursor: grabbing;
+}
+
+/* 内层以底边为铰链立起，避免占用外层巡航与拖拽的 transform。 */
+.home-stands__image {
+	display: block;
+	width: auto;
+	height: auto;
+	max-width: var(--home-stands-width);
+	max-height: var(--home-stands-height);
+	object-fit: contain;
+	object-position: center bottom;
+	transform-origin: 50% 100%;
+	opacity: 0;
+	transform: translateY(105%) rotateX(55deg);
+	transition:
+		opacity 0.36s ease calc(var(--stand-index, 0) * 80ms),
+		transform 0.52s cubic-bezier(0.22, 1, 0.36, 1)
+			calc(var(--stand-index, 0) * 80ms);
+	user-select: none;
+	-webkit-user-drag: none;
+}
+
+.home-stands[data-home-stands-active="true"] .home-stands__image {
+	opacity: 1;
+	transform: translateY(0%) rotateX(0deg);
+}
+
+@supports (height: 100dvh) {
+	.home-stands {
+		--home-stands-height: min(24dvh, 15rem);
+	}
+}
+
+@media (max-width: 768px), (prefers-reduced-motion: reduce) {
+	.home-stands {
+		display: none;
+	}
+}

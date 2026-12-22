@@ -1033,64 +1033,9 @@
 	overflow: hidden;
 }
 
-/* ---------- 底部图片列表：底边贴层底，每张独立位移 ---------- */
-
-.home-blinds-scenes__stands {
-	--home-blinds-stand-height: min(24vh, 15rem);
-	--home-blinds-stand-width: min(24vw, 13rem);
-	position: absolute;
-	right: 0;
-	bottom: 0;
-	left: 0;
-	z-index: 5;
-	height: var(--home-blinds-stand-height);
-	overflow: hidden;
-	visibility: hidden;
-	pointer-events: none;
-}
-
-.home-blinds-scenes__stands-track {
-	position: absolute;
-	inset: 0;
-}
-
-.home-blinds-scenes__stand {
-	position: absolute;
-	bottom: 0;
-	left: 0;
-	width: max-content;
-	pointer-events: auto;
-	touch-action: pan-y;
-	cursor: grab;
-	user-select: none;
-	will-change: transform;
-}
-
-.home-blinds-scenes__stand.is-dragging {
-	cursor: grabbing;
-}
-
-/* 同时限制单张宽高；内层以底边为铰链立起，不占用外层横移的 transform。 */
-.home-blinds-scenes__stand-image {
-	display: block;
-	width: auto;
-	height: auto;
-	max-width: var(--home-blinds-stand-width);
-	max-height: var(--home-blinds-stand-height);
-	object-fit: contain;
-	object-position: center bottom;
-	transform-origin: 50% 100%;
-	user-select: none;
-	-webkit-user-drag: none;
-}
-
 @supports (height: 100dvh) {
 	.home-blinds-scenes {
 		--home-blinds-stage-height: 100dvh;
-	}
-
-	.home-blinds-scenes__stands {
-		--home-blinds-stand-height: min(24dvh, 15rem);
 	}
 }
 

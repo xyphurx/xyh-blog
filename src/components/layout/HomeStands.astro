@@ -1,0 +1,51 @@
+---
+import { homeConfig } from "@/config";
+
+const standImages = homeConfig.homeBlinds.enabled
+	? homeConfig.homeBlinds.scenes.standImages
+	: [];
+---
+
+{
+	standImages.length > 0 && (
+		<div
+			class="home-stands"
+			data-home-stands
+			data-home-stands-active="false"
+			data-pagefind-ignore
+			aria-hidden="true"
+		>
+			<div class="home-stands__track" data-scenes-stands-track>
+				{standImages.map((image, index) => (
+					<div
+						class="home-stands__item"
+						data-scenes-stand
+						style={`--stand-index:${index}`}
+					>
+						<img
+							class="home-stands__image"
+							data-home-stand-src={image}
+							alt=""
+							decoding="async"
+							draggable="false"
+						/>
+					</div>
+				))}
+			</div>
+		</div>
+	)
+}
+
+<script>
+	import { bindHomeLayer } from "@/utils/home-lifecycle";
+	import {
+		bootHomeStands,
+		teardownHomeStands,
+	} from "@/utils/home-stands-controller";
+
+	bindHomeLayer("stands", {
+		media: "(min-width: 769px)",
+		boot: bootHomeStands,
+		teardown: teardownHomeStands,
+	});
+</script>

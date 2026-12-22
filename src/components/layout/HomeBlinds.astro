@@ -14,7 +14,6 @@ const sceneItems: HomeBlindsSceneItem[] = [
 	},
 	...config.scenes.items.slice(0, 4),
 ];
-const standImages = config.scenes.standImages;
 /** 背景跑马灯胶带：文字、角度、落位、厚度与速度全部来自配置 */
 const marqueeTapes = config.scenes.marquee.tapes.filter(
 	(tape) => tape.text.trim().length > 0,
@@ -187,26 +186,6 @@ const runtimeConfig = {
 						/>
 					))
 				}
-			</div>
-
-			<div class="home-blinds-scenes__stands" data-scenes-stands aria-hidden="true">
-				<div class="home-blinds-scenes__stands-track" data-scenes-stands-track>
-					{
-						standImages.map((image) => (
-							<div class="home-blinds-scenes__stand" data-scenes-stand>
-								{/* 与明信片图一致交由控制器按需补 src，避免首屏预拉超 1MB 立牌图 */}
-								<img
-									class="home-blinds-scenes__stand-image"
-									data-scenes-stand-image
-									data-home-blinds-src={image}
-									alt=""
-									decoding="async"
-									draggable="false"
-								/>
-							</div>
-						))
-					}
-				</div>
 			</div>
 		</div>
 	</section>

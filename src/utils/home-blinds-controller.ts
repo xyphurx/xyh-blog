@@ -3,7 +3,6 @@ import {
 	loadCommentBubbles,
 	startBubbleWall,
 } from "@/utils/home-blinds-bubble-controller";
-import { startBlindsImageRail } from "@/utils/home-blinds-image-rail-controller";
 import { startBlindsMarquee } from "@/utils/home-blinds-marquee-controller";
 import { requestScrollTriggerRefresh } from "@/utils/scroll-trigger-refresh";
 import { scrollConsumedBy } from "@/utils/scroll-utils";
@@ -239,14 +238,6 @@ function setupScenes(
 	const captions = scenes.map(({ card }) => createSceneCaption(gsap, card));
 	// 字幕只入场一次：播完就停在终态，往回滚或横向滑走都不再重播 / 消失
 	const captionPlayed = scenes.map(() => false);
-	const stands = selectRequired<HTMLElement>(section, "[data-scenes-stands]");
-	const standsTrack = selectRequired<HTMLElement>(
-		stands,
-		"[data-scenes-stands-track]",
-	);
-	const standImages = Array.from(
-		stands.querySelectorAll<HTMLElement>("[data-scenes-stand-image]"),
-	);
 	const marqueeLayer = selectRequired<HTMLElement>(
 		section,
 		"[data-scenes-marquee]",
@@ -264,7 +255,6 @@ function setupScenes(
 		}),
 	);
 	const marquee = startBlindsMarquee({ layer: marqueeLayer, gsap, signal });
-	const setImageRailPaused = startBlindsImageRail(stands, standsTrack, signal);
 	const bubbleWall = startBubbleWall({
 		container: bubbleLayer,
 		bubbles: bubbleSlots,
@@ -469,7 +459,6 @@ function setupScenes(
 		const running = isInView && document.visibilityState === "visible";
 		marquee.setPaused(!running || marqueeProgress === 0);
 		bubbleWall.setPaused(!running || foregroundProgress === 0);
-		setImageRailPaused(!running || foregroundProgress === 0);
 		if (!running && isSwaying) {
 			stopSway();
 			for (const scene of scenes) {
@@ -564,7 +553,6 @@ function setupScenes(
 		if (foreground === foregroundProgress) return;
 		foregroundProgress = foreground;
 		bubbleLayer.style.visibility = foreground > 0 ? "visible" : "hidden";
-		stands.style.visibility = foreground > 0 ? "visible" : "hidden";
 		if (foreground > 0) requestCommentBubble();
 		for (const [index, slot] of bubbleSlots.entries()) {
 			const delay = (index % 6) * 0.045;
@@ -572,12 +560,6 @@ function setupScenes(
 				progressBetween(foreground, delay, delay + 0.65),
 			);
 			slot.body.style.setProperty("--bubble-reveal", String(reveal));
-		}
-		for (const [index, image] of standImages.entries()) {
-			const delay = (index % 3) * 0.08;
-			const remaining =
-				1 - smoothstep(progressBetween(foreground, delay, delay + 0.76));
-			image.style.transform = `translateY(${remaining * 105}%) rotateX(${remaining * 55}deg)`;
 		}
 	};
 
@@ -821,7 +803,8 @@ function setupScenes(
 				event.ctrlKey ||
 				!event.cancelable ||
 				scrollConsumedBy(event.target) ||
-				(event.target instanceof Node && stands.contains(event.target))
+				(event.target instanceof Element &&
+					Boolean(event.target.closest("[data-home-stands]")))
 			)
 				return;
 			const scroll = window.scrollY;
@@ -859,7 +842,6 @@ function setupScenes(
 		stopSway();
 		rootTrigger.kill();
 		ScrollTrigger.removeEventListener("refresh", handleRefresh);
-		setImageRailPaused(true);
 		marquee.destroy();
 		for (const caption of captions) caption.revert();
 		stage.style.opacity = "0";
@@ -872,7 +854,6 @@ function setupScenes(
 			swing.style.removeProperty("transform");
 		}
 		bubbleLayer.style.visibility = "hidden";
-		stands.style.visibility = "hidden";
 	};
 }
 

@@ -78,6 +78,10 @@ const PHOTO_FRAME_THICKNESS_REM = 0.5;
 const PHOTO_FRAME_RADIUS_REM = 0.75;
 /** 介绍面板与照片同批落位后淡入 */
 const INTRO_REVEAL_TIME = PHOTO_SETTLE_TIME + PHOTO_SETTLE_DURATION;
+/** 底部常驻立牌：介绍卡开始倒下时提前解码，全部落定瞬间立起 */
+const STANDS_PRELOAD_TIME = INTRO_REVEAL_TIME;
+const STANDS_REVEAL_TIME = 1.37;
+const STANDS_STATE_EVENT = "home:stands-state";
 /** 玩偶角点对齐用的微调：照片逆时针倾斜后真实左下角偏右偏下，玩偶再往左下挪一点 */
 const DIALOGUE_CORNER_SHIFT_X = -40;
 const DIALOGUE_CORNER_SHIFT_Y = 36;
@@ -371,6 +375,19 @@ export function mountHomeHero(): () => void {
 	);
 	heroVisibility.observe(hero);
 
+	let standsPreloadSent = false;
+	let standsActive = false;
+	const syncStandsState = (preload: boolean, active: boolean): void => {
+		if (preload === standsPreloadSent && active === standsActive) return;
+		standsPreloadSent = preload;
+		standsActive = active;
+		hero.dataset.standsPreload = String(preload);
+		hero.dataset.standsActive = String(active);
+		document.dispatchEvent(
+			new CustomEvent(STANDS_STATE_EVENT, { detail: { preload, active } }),
+		);
+	};
+
 	const updateSceneState = (progress: number) => {
 		if (disposed) return;
 		const timelineTime = progress * (timeline?.duration() ?? 1);
@@ -384,6 +401,10 @@ export function mountHomeHero(): () => void {
 		if (greetingWanted) dialogue.setGreetingVisible(true);
 		rainWanted = rainActive;
 		syncRain();
+		const nextPreload =
+			standsPreloadSent || timelineTime >= STANDS_PRELOAD_TIME;
+		const nextActive = timelineTime >= STANDS_REVEAL_TIME;
+		syncStandsState(nextPreload, nextActive);
 	};
 
 	// computed width / height 不受 transform 影响且保留小数；只在挂载和 refresh 时读布局。
@@ -1367,6 +1388,13 @@ export function mountHomeHero(): () => void {
 		animationContext.revert();
 		scrollDriver = null;
 		timeline = null;
+		delete hero.dataset.standsPreload;
+		delete hero.dataset.standsActive;
+		document.dispatchEvent(
+			new CustomEvent(STANDS_STATE_EVENT, {
+				detail: { preload: false, active: false },
+			}),
+		);
 		delete hero.dataset.heroMounted;
 	};
 }
